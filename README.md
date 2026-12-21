@@ -31,6 +31,48 @@ npm run typecheck   # vérification TypeScript
 | `scripts/` | Upload des élèves, création d'un coach, suppression totale |
 | `tests/` | Tests unitaires (avec un faux agenda inventé) |
 
+## Les secrets (`.env` en local, variables d'environnement sur Netlify)
+| Variable | Rôle |
+|---|---|
+| `SESSION_SECRET` | Longue clé aléatoire qui signe les connexions (48 caractères ou plus). La changer déconnecte **tout le monde**. |
+| `COACHES` | Liste JSON des coachs : `[{"voornaam":"…","achternaam":"…","codeHash":"scrypt$…"}]`. Jamais de code en clair. |
+
+En local, `netlify dev` lit `.env` automatiquement. Sur Netlify : **Project configuration → Environment variables → Add a variable**, avec le scope « Functions ». Une variable modifiée n'est prise en compte qu'à la **prochaine mise en ligne**.
+
+## Ajouter ou modifier des élèves
+1. Complète `leerlingen.local.json` à la racine du projet. Ce fichier n'est **jamais** envoyé sur Git.
+   ```json
+   [
+     { "id": "L030", "voornaam": "…", "achternaam": "…", "code": "1234", "icsUrl": "https://….smartschool.be/…", "groep": "3e jaar" }
+   ]
+   ```
+   - `id` : identifiant court et unique (lettres, chiffres, `-`, `_`). **Ne le change jamais** pour un élève : les coches sont liées à cet id.
+   - `code` : 4 chiffres. `groep` : facultatif.
+   - `icsUrl` : le lien d'abonnement à l'agenda Smartschool de l'élève (`webcal://` est accepté).
+2. Vérifie le fichier : `node scripts/upload-leerlingen.mjs --essai`
+3. Envoie-le :
+   - en local (pour `netlify dev`) : `node scripts/upload-leerlingen.mjs`
+   - en production : `node scripts/upload-leerlingen.mjs --prod` (voir ci-dessous)
+
+Le script remplace chaque code par un hash (scrypt + sel) et envoie toute la liste dans le store privé `config`. Les liens ICS ne vont jamais vers le navigateur.
+- **Changer un code** : modifie-le dans le fichier et relance le script. Ce seul élève devra se reconnecter sur son téléphone, les autres restent connectés.
+- **Retirer un élève** : enlève sa ligne et relance le script. Il ne peut plus se connecter. Ses coches restent jusqu'au grand nettoyage de fin d'année.
+- La connexion ne tient pas compte des majuscules, des accents, des tirets ni des espaces : « el-amrani » = « El Amrani ».
+
+### Envoyer en production
+Il faut deux valeurs, à mettre dans ton terminal, pas dans un fichier du projet :
+- `NETLIFY_SITE_ID` : Netlify → **Project configuration → General → Project ID**. Tu peux aussi lancer une fois `npx netlify link`.
+- `NETLIFY_AUTH_TOKEN` : Netlify → avatar → **User settings → Applications → Personal access tokens → New access token**. Ce jeton donne accès à ton compte : ne le partage pas, et supprime-le quand tu n'en as plus besoin.
+```bash
+NETLIFY_SITE_ID=… NETLIFY_AUTH_TOKEN=… node scripts/upload-leerlingen.mjs --prod
+```
+
+## Ajouter un coach ou changer son code
+```bash
+node scripts/hash-coach.mjs --env
+```
+Le script demande voornaam, achternaam et code (masqué). Il met à jour `.env` (et y crée `SESSION_SECRET` s'il manque), puis affiche la valeur complète de `COACHES`. Copie-la dans la variable `COACHES` sur Netlify, à la place de l'ancienne. Un coach qui existe déjà (même nom) est remplacé, et ses sessions ouvertes sont fermées. Pour **retirer** un coach, enlève son entrée de la liste JSON. Le compte coach utilise le même écran de connexion que les élèves.
+
 ## Changer la grille de temps
 Tout est dans `config/tijden.json`. Après une modification, lance `npm test` pour vérifier que rien n'est cassé.
 - `plafondPerDag` : maximum de minutes par jour (90). Si un jour dépasse, des séances sont avancées vers des jours libres d'avant, jamais plus tôt que `maxDagenVooruit` jours avant l'échéance ni avant le jour où la tâche est apparue.
