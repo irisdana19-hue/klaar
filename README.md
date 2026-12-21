@@ -19,6 +19,7 @@ npm run dev             # lance `netlify dev` sur http://localhost:8888
 ```bash
 npm test            # tests unitaires
 npm run typecheck   # vérification TypeScript
+npm run build       # construit le site dans dist/ (comme sur Netlify)
 ```
 
 ## Structure
@@ -116,4 +117,46 @@ git commit --allow-empty -m "Mise en ligne [deploy]"
 git push
 ```
 
-_(Les sections « Ajouter un élève », « Ajouter un coach / changer un code », « Changer la grille » et « Tout supprimer en fin d'année » seront complétées aux étapes suivantes.)_
+### Première mise en ligne (à faire une seule fois, dans cet ordre)
+1. **Variables d'environnement sur Netlify** (Project configuration → Environment variables → Add a variable → « Add a single variable ») :
+   - `SESSION_SECRET` : la valeur de ton `.env`. Coche « Contains secret values ».
+   - `COACHES` : la valeur de ton `.env` (créée par `node scripts/hash-coach.mjs --env`).
+   - Scope : au moins « Functions ». Contexte : « Same value for all deploy contexts ».
+2. **Envoyer les élèves en production** : `NETLIFY_SITE_ID=… NETLIFY_AUTH_TOKEN=… node scripts/upload-leerlingen.mjs --prod` (voir « Envoyer en production »).
+3. **Mettre en ligne** avec un commit `[deploy]` (voir ci-dessus).
+4. **Vérifier** sur l'adresse `https://….netlify.app` : connexion d'un élève, puis connexion coach → `/coach`.
+
+Sans `SESSION_SECRET`, la connexion refuse tout le monde (erreur serveur) : c'est voulu.
+
+### Installer l'app sur un téléphone
+Ouvre l'adresse dans le navigateur du téléphone, puis :
+- **iPhone (Safari)** : bouton Partager → « Sur l'écran d'accueil ».
+- **Android (Chrome)** : menu ⋮ → « Ajouter à l'écran d'accueil » / « Installer l'application ».
+
+L'élève reste connecté 90 jours sur ce téléphone. « Afmelden » (menu avec ses initiales) efface tout ce qui est gardé sur le téléphone.
+
+## Tout supprimer en fin d'année
+À faire quand l'année scolaire est finie (ou si la vzw arrête d'utiliser l'app). Si tu veux garder un bilan, exporte d'abord les CSV utiles depuis la vue coach (bouton « Exporter (CSV) », une semaine à la fois).
+
+1. **Voir ce qui va être supprimé** (rien n'est effacé) :
+   ```bash
+   NETLIFY_SITE_ID=… NETLIFY_AUTH_TOKEN=… node scripts/supprimer-tout.mjs --prod --essai
+   ```
+2. **Tout supprimer** : liste des élèves (codes hachés, liens ICS), agendas en cache, coches et journal, historique des semaines, essais de connexion. Le script demande de taper « oui », supprime, puis relit chaque store pour vérifier qu'il est vide. **Il n'y a pas de corbeille.**
+   ```bash
+   NETLIFY_SITE_ID=… NETLIFY_AUTH_TOKEN=… node scripts/supprimer-tout.mjs --prod
+   ```
+3. **Sur Netlify** : remplace `SESSION_SECRET` par une nouvelle valeur (tous les téléphones sont déconnectés à la prochaine mise en ligne). Retire de `COACHES` les coachs qui partent.
+4. **Sur ton ordinateur** : supprime `leerlingen.local.json` et les données de test locales :
+   ```bash
+   rm leerlingen.local.json
+   node scripts/supprimer-tout.mjs
+   ```
+5. **Jeton Netlify** : supprime ton « Personal access token » s'il ne sert plus (User settings → Applications).
+
+Pour **une nouvelle année**, reprends simplement « Ajouter ou modifier des élèves » avec la nouvelle liste.
+
+Variante : `--garder-eleves` efface les coches, l'historique et les caches mais garde la liste des élèves (utile pour repartir à zéro en cours d'année). Sans `--prod`, le script agit sur les données locales de `netlify dev`.
+
+## Pas encore dans cette version
+Temps réellement passé, tâches ajoutées à la main, notes, page parents. Le modèle de données leur laisse de la place (par exemple `minutenBesteed` dans un statut), mais rien n'est affiché.
