@@ -1,0 +1,39 @@
+/* Kleuren en maten uit de gevalideerde maquette (Stijlgids). */
+:root {
+  --marine: #1e4b87;
+  --marine-donker: #16386a;
+  --knop: #245c9e;
+  --petrol: #1f7a82;
+  --petrol-zacht: #e8f3f4;
+  --mint: #8fdccf;
+  --tekst: #16233a;
+  --tekst-zacht: #4a5a70;
+  --tekst-uit: #556274;
+  --achtergrond: #f4f7fb;
+  --lijn: #dce4ee;
+  --lijn-veld: #c5d0de;
+  --wit: #ffffff;
+
+  /* Statussen */
+  --todo-rand: #b9c6d8;
+  --bezig: #b45309;
+  --bezig-zacht: #fff4e0;
+  --bezig-rand: #e9b56e;
+  --klaar: #1e7b45;
+  --klaar-zacht: #e7f5ec;
+  --klaar-rand: #7cc59a;
+  --klaar-kaart: #eef1f5;
+
+  /* Meldingen */
+  --fout: #8f1d14;
+  --fout-zacht: #fdecea;
+  --fout-rand: #b42318;
+  --let-op: #8a4006;
+
+  --radius-kaart: 18px;
+  --radius-blok: 22px;
+  --radius-veld: 14px;
+  --schaduw: 0 1px 2px rgba(22, 35, 58, 0.06);
+
+  --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}

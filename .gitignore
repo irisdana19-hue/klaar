@@ -1,0 +1,18 @@
+# ---- Données confidentielles : ne JAMAIS committer ----
+leerlingen.local.json
+*.local.json
+.env
+.env.*
+!.env.example
+*.ics
+# (le faux agenda de test s'appelle tests/fixtures/test-agenda.ics.txt)
+
+# ---- Netlify ----
+.netlify/
+
+# ---- Build / dépendances ----
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store

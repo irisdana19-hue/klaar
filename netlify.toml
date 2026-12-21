@@ -1,0 +1,34 @@
+# Configuration Netlify (plan gratuit).
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  # La grille de temps est lue par les fonctions.
+  included_files = ["config/tijden.json"]
+
+[dev]
+  framework = "#custom"
+  command = "vite --port 5173 --strictPort"
+  targetPort = 5173
+  port = 8888
+
+# Les fonctions sont accessibles sous /api/... (voir `config.path` dans chaque fonction).
+
+# Application monopage : toutes les routes renvoient index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Aucune page ne doit être indexée, et on ajoute quelques protections de base.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
