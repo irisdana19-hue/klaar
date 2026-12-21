@@ -1,20 +1,63 @@
 {
   "_uitleg": "Grille de temps. Modifiable sans toucher au code (voir README, section « Changer la grille »). minuten = temps de base ; sessies = nombre de séances ; venster = nombre de jours avant l'échéance où l'on peut placer les séances (la dernière est toujours la veille) ; modus 'toets' = la toets apparaît le jour même (« Op school ») + des séances « Studeren voor toets » ; modus 'werk' = la tâche elle-même est découpée en séances avant l'échéance.",
-
   "plafondPerDag": 90,
   "afrondenOp": 5,
   "maxDagenVooruit": 10,
-
+  "drukkeWeekVanaf": 3,
   "types": {
-    "meebrengen": { "label": "Meebrengen", "minuten": 5, "sessies": 1, "venster": 1, "modus": "werk" },
-    "kleineToets": { "label": "Kleine toets", "minuten": 45, "sessies": 2, "venster": 2, "modus": "toets" },
-    "groteToets": { "label": "Grote toets", "minuten": 120, "sessies": 4, "venster": 5, "modus": "toets", "groot": true },
-    "taak": { "label": "Taak", "minuten": 30, "sessies": 1, "venster": 1, "modus": "werk" },
-    "lectuur": { "label": "Lectuur", "minuten": 45, "sessies": 3, "venster": 3, "modus": "werk" },
-    "presentatie": { "label": "Presentatie", "minuten": 120, "sessies": 4, "venster": 6, "modus": "toets", "groot": true },
-    "examen": { "label": "Examen", "minuten": 180, "sessies": 6, "venster": 7, "modus": "toets", "groot": true }
+    "meebrengen": {
+      "label": "Meebrengen",
+      "minuten": 5,
+      "sessies": 1,
+      "venster": 1,
+      "modus": "werk"
+    },
+    "kleineToets": {
+      "label": "Kleine toets",
+      "minuten": 45,
+      "sessies": 2,
+      "venster": 2,
+      "modus": "toets"
+    },
+    "groteToets": {
+      "label": "Grote toets",
+      "minuten": 120,
+      "sessies": 4,
+      "venster": 5,
+      "modus": "toets",
+      "groot": true
+    },
+    "taak": {
+      "label": "Taak",
+      "minuten": 30,
+      "sessies": 1,
+      "venster": 1,
+      "modus": "werk"
+    },
+    "lectuur": {
+      "label": "Lectuur",
+      "minuten": 45,
+      "sessies": 3,
+      "venster": 3,
+      "modus": "werk"
+    },
+    "presentatie": {
+      "label": "Presentatie",
+      "minuten": 120,
+      "sessies": 4,
+      "venster": 6,
+      "modus": "toets",
+      "groot": true
+    },
+    "examen": {
+      "label": "Examen",
+      "minuten": 180,
+      "sessies": 6,
+      "venster": 7,
+      "modus": "toets",
+      "groot": true
+    }
   },
-
   "_uitleg_typeAliassen": "Valeur de « Opdrachttype: » dans Smartschool (en minuscules) → type ci-dessus. Toute valeur inconnue devient « taak ». Une kleine ou grote toets pendant une période « evaluatie(s) » devient « examen ».",
   "typeAliassen": {
     "meebrengen": "meebrengen",
@@ -32,7 +75,6 @@
     "project": "presentatie",
     "examen": "examen"
   },
-
   "_uitleg_coefficienten": "Multiplicateur par matière (nom exact de la matière, voir shared/vakken.ts). Toute autre matière : 1.",
   "coefficienten": {
     "Wiskunde": 1.5,
@@ -47,13 +89,33 @@
     "Lichamelijke Opvoeding": 0.5,
     "Artistieke vorming": 0.5
   },
-
   "_uitleg_stappen": "Petit conseil affiché pour chaque séance « Studeren voor toets », selon le nombre de séances (clé) et le numéro de la séance.",
   "stappen": {
-    "1": ["Herhaal alles. Vraag hulp bij wat moeilijk is."],
-    "2": ["Lees alles en leer de belangrijkste dingen.", "Herhaal alles. Test jezelf."],
-    "3": ["Lees alles. Schrijf de kernwoorden op.", "Leer en oefen.", "Herhaal alles. Test jezelf."],
-    "4": ["Lees alles. Schrijf 5 kernwoorden op.", "Leer de leerstof.", "Maak de oefeningen.", "Herhaal alles. Vraag hulp bij moeilijke oefeningen."],
-    "6": ["Maak een planning en lees alles.", "Leer deel 1.", "Leer deel 2.", "Maak oefeningen.", "Herhaal alles.", "Test jezelf. Vraag hulp bij wat moeilijk is."]
+    "1": [
+      "Herhaal alles. Vraag hulp bij wat moeilijk is."
+    ],
+    "2": [
+      "Lees alles en leer de belangrijkste dingen.",
+      "Herhaal alles. Test jezelf."
+    ],
+    "3": [
+      "Lees alles. Schrijf de kernwoorden op.",
+      "Leer en oefen.",
+      "Herhaal alles. Test jezelf."
+    ],
+    "4": [
+      "Lees alles. Schrijf 5 kernwoorden op.",
+      "Leer de leerstof.",
+      "Maak de oefeningen.",
+      "Herhaal alles. Vraag hulp bij moeilijke oefeningen."
+    ],
+    "6": [
+      "Maak een planning en lees alles.",
+      "Leer deel 1.",
+      "Leer deel 2.",
+      "Maak oefeningen.",
+      "Herhaal alles.",
+      "Test jezelf. Vraag hulp bij wat moeilijk is."
+    ]
   }
 }

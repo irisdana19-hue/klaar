@@ -85,6 +85,28 @@ Tout est dans `config/tijden.json`. Après une modification, lance `npm test` po
 
 Les séances ont un identifiant stable : UID Smartschool + `#numéro`. Si tu changes le nombre de séances d'un type, les statuts déjà cochés pour ces séances peuvent ne plus correspondre : fais-le plutôt entre deux périodes.
 
+## Comment ça marche (serveur)
+| Route | Qui | Rôle |
+|---|---|---|
+| `POST /api/login` | tous | Connexion élève ou coach → jeton signé (90 jours) |
+| `GET /api/ik` | connecté | Vérifie un jeton gardé sur le téléphone |
+| `GET /api/week?start=AAAA-MM-JJ` | élève | Tâches de la semaine, temps, statuts, prochaine bijles, vacances |
+| `POST /api/status` | élève | Enregistre Te doen / Bezig / Klaar et « hulp nodig » |
+| `GET /api/coach?start=…[&formaat=csv]` | coach uniquement | Vue du groupe (et export CSV) |
+
+**Stockage (Netlify Blobs, privé) :**
+| Store | Clé | Contenu |
+|---|---|---|
+| `config` | `leerlingen` | Liste des élèves : codes hachés, liens ICS |
+| `ics-cache` | `<id élève>` | Dernière lecture de l'agenda, **déjà nettoyée** (jamais l'ICS brut), + date où chaque tâche est apparue |
+| `status` | `<id élève>/<semaine ISO>` | Statut de chaque tâche + journal de tous les changements |
+| `snapshots` | `<id élève>/<semaine ISO>` | Copie figée des tâches de la semaine : l'historique reste lisible même si Smartschool change |
+| `ratelimit` | hash du nom | Essais de connexion ratés |
+
+- L'agenda est relu au plus une fois par heure par élève. Si Smartschool ne répond pas, l'app montre la dernière copie avec son heure (« Smartschool doet even niet mee »).
+- Une coche faite hors ligne et envoyée plus tard n'écrase jamais une coche plus récente.
+- « Te laat » = une tâche dont le jour est passé et qui n'est pas « Klaar ». La toets elle-même ne compte pas.
+
 ## Déployer
 Ne jamais déployer sans le vouloir : chaque mise en ligne en production coûte 15 crédits (300/mois sur le plan gratuit).
 

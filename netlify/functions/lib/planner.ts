@@ -17,6 +17,8 @@ export interface Tijden {
   plafondPerDag: number;
   afrondenOp: number;
   maxDagenVooruit: number;
+  /** Vanaf zoveel toetsen in een week: "Drukke week". */
+  drukkeWeekVanaf: number;
   types: Record<TypeSleutel, TypeRegel>;
   typeAliassen: Record<string, string>;
   coefficienten: Record<string, number>;

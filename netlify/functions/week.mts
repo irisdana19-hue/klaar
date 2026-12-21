@@ -1,0 +1,56 @@
+// GET /api/week?start=YYYY-MM-DD  (jeton van een leerling)
+// Geeft enkel wat het scherm toont: geen leerkrachten, geen klassen, geen links.
+import type { Config } from '@netlify/functions';
+import { dagInBrussel, isoWeek, plusDagen, weekLabel } from '../../shared/datum';
+import { geenToegang, vereisLeerling } from './lib/auth';
+import { json, maandagUitVerzoek } from './lib/http';
+import { GeenAgenda } from './lib/smartschool';
+import { tijden } from './lib/tijden';
+import { bijlesInfo, dagOverzicht, eersteBijlesNa, isToetsItem, leesStatus, takenVanWeek, vakantieInWeek } from './lib/week';
+
+export default async (req: Request) => {
+  if (req.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+  const sessie = await vereisLeerling(req);
+  if (!sessie) return geenToegang();
+  const l = sessie.leerling;
+
+  const nu = new Date();
+  const maandag = maandagUitVerzoek(req, nu);
+  if (!maandag) return json({ fout: 'ongeldige-week' }, 400);
+
+  let week;
+  try {
+    week = await takenVanWeek(l, maandag, { nu });
+  } catch (e) {
+    if (e instanceof GeenAgenda) return json({ fout: 'smartschool-onbereikbaar' }, 503);
+    throw e;
+  }
+
+  const status = await leesStatus(l.id, maandag);
+  const ids = new Set(week.taken.map((t) => t.id));
+  const agenda = week.agenda;
+  const vakantie = agenda ? vakantieInWeek(agenda.vakanties, maandag) : null;
+  const zondag = plusDagen(maandag, 6);
+  const toetsen = week.taken.filter(isToetsItem).length;
+  const terug = agenda && vakantie ? eersteBijlesNa(agenda.bijlessen, vakantie.tot) : null;
+  const examen = agenda?.evaluaties.find((p) => p.van <= zondag && p.tot >= maandag) ?? null;
+
+  return json({
+    week: { start: maandag, eind: zondag, iso: isoWeek(maandag), label: weekLabel(maandag), vandaag: dagInBrussel(nu) },
+    leerling: { voornaam: l.voornaam, initialen: (l.voornaam[0] + (l.achternaam.split(/\s+/).pop()?.[0] ?? '')).toUpperCase(), groep: l.groep ?? null },
+    bron: { status: week.bron, opgehaald: week.opgehaald },
+    dagen: dagOverzicht(week.taken, maandag),
+    taken: week.taken,
+    buiten: week.buiten,
+    status: Object.fromEntries(Object.entries(status.taken).filter(([id]) => ids.has(id))),
+    volgendeBijles: bijlesInfo(agenda, nu),
+    vakantie: vakantie && {
+      titel: vakantie.titel, van: vakantie.van, tot: vakantie.tot, heleWeek: vakantie.heleWeek,
+      terugNaarBijles: terug ? { datum: terug.datum, tijd: terug.tijd ?? null } : null,
+    },
+    examenperiode: examen,
+    druk: toetsen >= tijden.drukkeWeekVanaf ? { toetsen } : null,
+  });
+};
+
+export const config: Config = { path: '/api/week' };
