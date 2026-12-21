@@ -31,6 +31,18 @@ npm run typecheck   # vérification TypeScript
 | `scripts/` | Upload des élèves, création d'un coach, suppression totale |
 | `tests/` | Tests unitaires (avec un faux agenda inventé) |
 
+## Changer la grille de temps
+Tout est dans `config/tijden.json`. Après une modification, lance `npm test` pour vérifier que rien n'est cassé.
+- `plafondPerDag` : maximum de minutes par jour (90). Si un jour dépasse, des séances sont avancées vers des jours libres d'avant, jamais plus tôt que `maxDagenVooruit` jours avant l'échéance ni avant le jour où la tâche est apparue.
+- `types` : pour chaque type, `minuten` (temps de base), `sessies` (nombre de séances), `venster` (sur combien de jours avant l'échéance, la dernière séance étant toujours la veille), `modus` :
+  - `toets` : la toets apparaît le jour même (« Op school ») et des séances « Studeren voor toets » sont ajoutées avant ;
+  - `werk` : le travail lui-même est placé avant l'échéance (en une ou plusieurs parties).
+- `typeAliassen` : valeur de « Opdrachttype: » dans Smartschool (en minuscules) → type. Une valeur inconnue devient « Taak ». Une kleine/grote toets pendant une période « evaluatie(s) » devient « Examen ».
+- `coefficienten` : multiplicateur par matière (les autres : × 1). Le total est arrondi à 5 min, puis réparti en séances de 5 min en 5 min.
+- `stappen` : petit conseil affiché pour chaque séance, selon le nombre de séances.
+
+Les séances ont un identifiant stable : UID Smartschool + `#numéro`. Si tu changes le nombre de séances d'un type, les statuts déjà cochés pour ces séances peuvent ne plus correspondre : fais-le plutôt entre deux périodes.
+
 ## Déployer
 Ne jamais déployer sans le vouloir : chaque mise en ligne en production coûte 15 crédits (300/mois sur le plan gratuit).
 
