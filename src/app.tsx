@@ -1,33 +1,34 @@
-import { useEffect, useState } from 'preact/hooks';
-import { usePad } from './router';
+import { useCallback, useEffect, useState } from 'preact/hooks';
+import { ik, leesSessie, NietAangemeld, wisSessie, type Sessie } from './api';
+import { navigeer, usePad } from './router';
+import { Coach } from './screens/Coach';
+import { Login } from './screens/Login';
+import { Week } from './screens/Week';
 
-// Stap 1: tijdelijk startscherm om te controleren dat site en functies werken.
-// Vanaf stap 5 komen hier de echte schermen (Login, Mijn week, Coach).
 export function App() {
   const pad = usePad();
-  const [server, setServer] = useState<'bezig' | 'ok' | 'fout'>('bezig');
+  const [sessie, setSessie] = useState<Sessie | null>(() => leesSessie());
 
-  useEffect(() => {
-    fetch('/api/ping')
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => setServer(d?.ok ? 'ok' : 'fout'))
-      .catch(() => setServer('fout'));
+  const afmelden = useCallback(() => {
+    wisSessie();
+    setSessie(null);
+    navigeer('/');
   }, []);
 
-  return (
-    <main class="scherm">
-      <div class="merk">
-        <span class="merk__naam">Naschoolse Begeleiding</span>
-        <span class="merk__sub">Antwerpen vzw</span>
-      </div>
-      <span class="slogan">LEREN • GROEIEN • VERTROUWEN</span>
-      <h1 style="margin:0;font-size:32px;font-weight:800;letter-spacing:-0.02em;color:var(--marine)">
-        {pad.startsWith('/coach') ? 'Coach' : 'Welkom!'}
-      </h1>
-      <p role="status" style="margin:0;font-size:17px;color:var(--tekst-zacht)">
-        Server:{' '}
-        <strong>{server === 'bezig' ? 'even geduld…' : server === 'ok' ? 'werkt ✓' : 'niet bereikbaar'}</strong>
-      </p>
-    </main>
-  );
+  // Bewaard jeton nog geldig? (Zonder internet vertrouwen we het bewaarde jeton.)
+  useEffect(() => {
+    if (!sessie) return;
+    ik().catch((e) => e instanceof NietAangemeld && afmelden());
+  }, []);
+
+  // Juiste scherm per rol: een coach gaat naar /coach, een leerling nooit.
+  useEffect(() => {
+    if (sessie?.rol === 'coach' && !pad.startsWith('/coach')) navigeer('/coach');
+    if (sessie?.rol === 'leerling' && pad !== '/') navigeer('/');
+    if (!sessie && pad !== '/') navigeer('/');
+  }, [sessie, pad]);
+
+  if (!sessie) return <Login opAangemeld={setSessie} />;
+  if (sessie.rol === 'coach') return <Coach sessie={sessie} opAfmelden={afmelden} />;
+  return <Week sessie={sessie} opAfmelden={afmelden} />;
 }

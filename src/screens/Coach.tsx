@@ -1,0 +1,319 @@
+import { useEffect, useState } from 'preact/hooks';
+import { DAGNAMEN_KORT, MAANDEN, MAANDEN_KORT, dagInBrussel, dagNummer, maandIndex, maandagVan, plusDagen, type Dag } from '../../shared/datum';
+import { downloadCsv, GeenNetwerk, haalCoach, NietAangemeld, type CoachAntwoord, type CoachDag, type CoachRij, type Sessie } from '../api';
+import { useMedia } from '../hooks';
+import { Ico } from '../icons';
+import { tijdstipTekst } from '../tekst';
+
+const Hoofd = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** "11 t.e.m. 17 januari 2027" */
+function weekOptie(maandag: Dag): string {
+  const zondag = plusDagen(maandag, 6);
+  const m1 = maandIndex(maandag);
+  const m2 = maandIndex(zondag);
+  return `${dagNummer(maandag)}${m1 !== m2 ? ' ' + MAANDEN[m1] : ''} t.e.m. ${dagNummer(zondag)} ${MAANDEN[m2]} ${zondag.slice(0, 4)}`;
+}
+
+/** "Week van 11 t.e.m. 17 jan" */
+function weekKort(maandag: Dag): string {
+  const zondag = plusDagen(maandag, 6);
+  const m1 = maandIndex(maandag);
+  const m2 = maandIndex(zondag);
+  return `Week van ${dagNummer(maandag)}${m1 !== m2 ? ' ' + MAANDEN_KORT[m1] : ''} t.e.m. ${dagNummer(zondag)} ${MAANDEN_KORT[m2]}`;
+}
+
+function DagCel({ d, vandaag }: { d: CoachDag | undefined; vandaag: Dag }) {
+  if (!d || !d.gepland) return <span class="niets">—</span>;
+  if (d.datum > vandaag) return <span class="gepland">{d.gepland} gepland</span>;
+  return (
+    <div class="cel">
+      <span class="num">
+        <b>{d.klaar}</b>/{d.gepland}
+      </span>
+      {d.teLaat > 0 && <span class="pil pil--laat">{d.teLaat} te laat</span>}
+      {d.hulp > 0 && <span class="pil pil--hulp">hulp</span>}
+    </div>
+  );
+}
+
+function WeekCel({ r }: { r: CoachRij }) {
+  if (r.fout) return <span class="pil pil--laat">Agenda niet bereikbaar</span>;
+  const pct = r.totaal.gepland ? Math.round((r.totaal.klaar / r.totaal.gepland) * 100) : 0;
+  return (
+    <div class="cel">
+      <span class="num">
+        <b>{r.totaal.klaar}</b>/{r.totaal.gepland}
+      </span>
+      <span class="minibalk" aria-hidden="true">
+        <span style={`width:${pct}%`} />
+      </span>
+      {r.totaal.teLaat > 0 && <span class="pil pil--laat">{r.totaal.teLaat} te laat</span>}
+      {r.totaal.hulp > 0 && <span class="pil pil--hulp">{r.totaal.hulp} hulp</span>}
+      {!r.totaal.teLaat && !r.totaal.hulp && <span class="pil pil--ok">op schema</span>}
+    </div>
+  );
+}
+
+export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () => void }) {
+  const huidige = maandagVan(dagInBrussel(new Date()));
+  const [start, setStart] = useState<Dag>(huidige);
+  const [data, setData] = useState<CoachAntwoord | null>(null);
+  const [fout, setFout] = useState<string | null>(null);
+  const [filter, setFilter] = useState<'iedereen' | 'hulp' | 'laat'>('iedereen');
+  const [export_, setExport] = useState(false);
+  const groot = useMedia('(min-width: 900px)');
+
+  useEffect(() => {
+    document.title = 'Coach · Mijn taken';
+    let weg = false;
+    setFout(null);
+    setData(null);
+    haalCoach(start)
+      .then((d) => !weg && setData(d))
+      .catch((e) => {
+        if (e instanceof NietAangemeld) return opAfmelden();
+        if (!weg) setFout(e instanceof GeenNetwerk ? 'Geen internet. Probeer het straks opnieuw.' : 'Het overzicht kon niet geladen worden.');
+      });
+    return () => {
+      weg = true;
+    };
+  }, [start]);
+
+  const exporteer = async () => {
+    if (!data) return;
+    setExport(true);
+    try {
+      await downloadCsv(start, data.week.iso);
+    } catch {
+      setFout('Exporteren lukte niet.');
+    } finally {
+      setExport(false);
+    }
+  };
+
+  const vandaag = data?.week.vandaag ?? dagInBrussel(new Date());
+  const weken = Array.from({ length: 12 }, (_, i) => plusDagen(huidige, (i - 8) * 7)).reverse();
+  if (!weken.includes(start)) weken.push(start);
+  const kc = data?.kerncijfers;
+  const bijgewerkt = data?.opgehaald ? `Bijgewerkt ${tijdstipTekst(data.opgehaald, vandaag).replace(/ (\d\d:\d\d)$/, ' om $1')} uit Smartschool` : '';
+  const status = (fout || !data) && (
+    <p class="laden" role="status">
+      {fout ?? 'Het overzicht wordt geladen… (dit kan enkele seconden duren)'}
+    </p>
+  );
+  const afmelden = (
+    <button type="button" class="knop-export" onClick={opAfmelden}>
+      <Ico d="afmelden" />
+      Afmelden
+    </button>
+  );
+
+  // ---------- Computer ----------
+  if (groot) {
+    const dagen = Array.from({ length: 7 }, (_, i) => plusDagen(start, i));
+    const groepsDag = (i: number) => {
+      const s = (k: keyof Omit<CoachDag, 'datum'>) => (data?.rijen ?? []).reduce((t, r) => t + (r.dagen[i]?.[k] ?? 0), 0);
+      return dagen[i] > vandaag ? `${s('gepland')} gepland` : `${s('klaar')}/${s('gepland')} klaar`;
+    };
+    return (
+      <>
+        <header class="balkkop">
+          <div class="balkkop__binnen">
+            <div class="merk">
+              <span class="merk__naam">Naschoolse Begeleiding</span>
+              <span class="merk__sub">Antwerpen vzw · Coach</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="font-size:16px;font-weight:600">{sessie.voornaam} · Coach</span>
+              {afmelden}
+            </div>
+          </div>
+        </header>
+        <main class="breed">
+          <div class="breed__titel" style="align-items:flex-end">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <h1 style="font-size:36px">Overzicht van de groep</h1>
+              <p style="margin:0;font-size:16px;color:var(--tekst-zacht)">{bijgewerkt || ' '}</p>
+            </div>
+            <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+              <label class="veld" style="font-size:14px">
+                Week
+                <select class="select" value={start} onChange={(e) => setStart(e.currentTarget.value)}>
+                  {weken.map((w) => (
+                    <option value={w}>
+                      {weekOptie(w)}
+                      {w === huidige ? ' (deze week)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" class="knop-klein" onClick={exporteer} disabled={!data || export_}>
+                <Ico d="download" />
+                Exporteren (CSV)
+              </button>
+            </div>
+          </div>
+          {status}
+          {data && kc && (
+            <>
+              <section aria-label="Kerncijfers" class="kerncijfers">
+                <div class="kc"><span>Leerlingen</span><strong>{kc.leerlingen}</strong></div>
+                <div class="kc"><span>Taken gepland</span><strong>{kc.gepland}</strong></div>
+                <div class="kc kc--klaar"><span>Klaar</span><strong>{kc.klaar}</strong></div>
+                <div class="kc kc--laat"><span>Te laat</span><strong>{kc.teLaat}</strong></div>
+                <div class="kc kc--hulp"><span>Hulpvragen</span><strong>{kc.hulp}</strong></div>
+              </section>
+              <div style="overflow-x:auto">
+                <table class="tabel">
+                  <caption class="visueel-verborgen">Taken per leerling en per dag, {data.week.label}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" style="width:18%">Leerling</th>
+                      {dagen.map((d, i) => (
+                        <th scope="col" class={d === vandaag ? 'vandaag' : ''}>
+                          {Hoofd(DAGNAMEN_KORT[i])} {dagNummer(d)}
+                          {d === vandaag ? ' · vandaag' : ''}
+                        </th>
+                      ))}
+                      <th scope="col" style="width:19%">Week</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.rijen.map((r) => (
+                      <tr>
+                        <th scope="row">
+                          <div class="wie">
+                            <span class="av" aria-hidden="true">{r.initialen}</span>
+                            {r.naam}
+                          </div>
+                        </th>
+                        {dagen.map((d, i) => (
+                          <td class={d === vandaag ? 'vandaag' : ''}>
+                            <DagCel d={r.dagen[i]} vandaag={vandaag} />
+                          </td>
+                        ))}
+                        <td>
+                          <WeekCel r={r} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Groep</th>
+                      {dagen.map((_, i) => (
+                        <td>{groepsDag(i)}</td>
+                      ))}
+                      <td>
+                        {kc.klaar}/{kc.gepland} klaar · {kc.teLaat} te laat · {kc.hulp} hulp
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <p class="legende">
+                <span>
+                  <b style="color:var(--marine)">2</b>/3 = klaar / gepland
+                </span>
+                <span class="pil pil--laat">te laat</span>
+                <span class="pil pil--hulp">hulp gevraagd</span>
+                <span>Leerlingen die aandacht nodig hebben staan bovenaan.</span>
+              </p>
+            </>
+          )}
+        </main>
+      </>
+    );
+  }
+
+  // ---------- Mobiel ----------
+  const rijen = (data?.rijen ?? []).filter((r) => (filter === 'hulp' ? r.totaal.hulp > 0 : filter === 'laat' ? r.totaal.teLaat > 0 : true));
+  return (
+    <main class="week" style="gap:16px">
+      <header class="week__kop">
+        <div class="merk">
+          <span class="merk__naam">Naschoolse Begeleiding</span>
+          <span class="merk__sub">Coach</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="knop-export" onClick={exporteer} disabled={!data || export_}>
+            <Ico d="download" />
+            Export
+          </button>
+          <button type="button" class="navbtn" aria-label="Afmelden" style="background:var(--wit);border:1px solid var(--lijn-veld)" onClick={opAfmelden}>
+            <Ico d="afmelden" />
+          </button>
+        </div>
+      </header>
+      <h1 style="margin:0;font-size:28px;font-weight:800;color:var(--marine)">Mijn groep</h1>
+      <nav class="weeknav" aria-label="Week kiezen">
+        <button type="button" class="navbtn" aria-label="Vorige week" onClick={() => setStart(plusDagen(start, -7))}>
+          <Ico d="vorige" />
+        </button>
+        <span class="weeknav__label" aria-live="polite">
+          {weekKort(start)}
+        </span>
+        <button type="button" class="navbtn" aria-label="Volgende week" onClick={() => setStart(plusDagen(start, 7))}>
+          <Ico d="volgende" />
+        </button>
+      </nav>
+      {bijgewerkt && <p style="margin:0;font-size:15px;color:var(--tekst-zacht)">{bijgewerkt}</p>}
+      {status}
+      {kc && (
+        <div class="kc-mobiel">
+          <div class="kc"><span>Klaar</span><strong>{kc.klaar} / {kc.gepland}</strong></div>
+          <div class="kc"><span>Leerlingen</span><strong>{kc.leerlingen}</strong></div>
+          <div class="kc kc--laat"><span>Te laat</span><strong>{kc.teLaat}</strong></div>
+          <div class="kc kc--hulp"><span>Hulpvragen</span><strong>{kc.hulp}</strong></div>
+        </div>
+      )}
+      {data && (
+        <>
+          <div class="filters" role="group" aria-label="Filter">
+            {(
+              [
+                ['iedereen', 'Iedereen'],
+                ['hulp', 'Hulp nodig'],
+                ['laat', 'Te laat'],
+              ] as const
+            ).map(([k, l]) => (
+              <button type="button" class="filter" aria-pressed={filter === k} onClick={() => setFilter(k)}>
+                {l}
+              </button>
+            ))}
+          </div>
+          <ul class="lijst">
+            {rijen.map((r) => {
+              const pct = r.totaal.gepland ? Math.round((r.totaal.klaar / r.totaal.gepland) * 100) : 0;
+              return (
+                <li>
+                  <span class="avatar" aria-hidden="true" style="cursor:default">{r.initialen}</span>
+                  <div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0">
+                    <div style="display:flex;justify-content:space-between;gap:8px">
+                      <strong style="font-size:17px">{r.naam}</strong>
+                      <span style="font-size:15px;font-weight:700;color:var(--marine)">
+                        {r.totaal.klaar}/{r.totaal.gepland}
+                        <span class="visueel-verborgen"> klaar</span>
+                      </span>
+                    </div>
+                    <span class="minibalk" style="height:8px" aria-hidden="true">
+                      <span style={`width:${pct}%`} />
+                    </span>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+                      {r.fout && <span class="pil pil--laat" style="font-size:14px;padding:4px 10px">Agenda niet bereikbaar</span>}
+                      {r.totaal.teLaat > 0 && <span class="pil pil--laat" style="font-size:14px;padding:4px 10px">{r.totaal.teLaat} te laat</span>}
+                      {r.totaal.hulp > 0 && <span class="pil pil--hulp" style="font-size:14px;padding:4px 10px">Vraagt hulp</span>}
+                      {!r.fout && !r.totaal.teLaat && !r.totaal.hulp && <span class="pil pil--ok" style="font-size:14px;padding:4px 10px">Op schema</span>}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+            {!rijen.length && <li style="justify-content:center;color:var(--tekst-zacht)">Niemand in deze lijst.</li>}
+          </ul>
+        </>
+      )}
+    </main>
+  );
+}

@@ -1,7 +1,7 @@
 // GET /api/week?start=YYYY-MM-DD  (jeton van een leerling)
 // Geeft enkel wat het scherm toont: geen leerkrachten, geen klassen, geen links.
 import type { Config } from '@netlify/functions';
-import { dagInBrussel, isoWeek, plusDagen, weekLabel } from '../../shared/datum';
+import { dagInBrussel, isoWeek, maandagVan, plusDagen, weekLabel } from '../../shared/datum';
 import { geenToegang, vereisLeerling } from './lib/auth';
 import { json, maandagUitVerzoek } from './lib/http';
 import { GeenAgenda } from './lib/smartschool';
@@ -26,8 +26,11 @@ export default async (req: Request) => {
     throw e;
   }
 
-  const status = await leesStatus(l.id, maandag);
-  const ids = new Set(week.taken.map((t) => t.id));
+  // Statussen van deze week + van de weken waar verwante momenten staan (voor "Jouw plan").
+  const ids = new Set([...week.taken, ...week.buiten].map((t) => t.id));
+  const andereWeken = [...new Set(week.buiten.map((t) => maandagVan(t.dag)))].filter((m) => m !== maandag).slice(0, 4);
+  const docs = await Promise.all([maandag, ...andereWeken].map((m) => leesStatus(l.id, m)));
+  const status = { taken: Object.assign({}, ...docs.reverse().map((d) => d.taken)) as Record<string, unknown> };
   const agenda = week.agenda;
   const vakantie = agenda ? vakantieInWeek(agenda.vakanties, maandag) : null;
   const zondag = plusDagen(maandag, 6);
