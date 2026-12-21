@@ -34,4 +34,10 @@ npm run typecheck   # vérification TypeScript
 ## Déployer
 Ne jamais déployer sans le vouloir : chaque mise en ligne en production coûte 15 crédits (300/mois sur le plan gratuit).
 
+**Garde-fou :** `netlify.toml` contient une règle `ignore`. Netlify **saute** tous les builds, sauf si le message du dernier commit contient `[deploy]`. Pousser du code sur `main` ne coûte donc rien. Pour mettre en ligne :
+```bash
+git commit --allow-empty -m "Mise en ligne [deploy]"
+git push
+```
+
 _(Les sections « Ajouter un élève », « Ajouter un coach / changer un code », « Changer la grille » et « Tout supprimer en fin d'année » seront complétées aux étapes suivantes.)_
