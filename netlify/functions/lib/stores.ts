@@ -1,7 +1,7 @@
 // Toegang tot Netlify Blobs. Alle stores zijn privé (enkel leesbaar door onze functies).
 import { getStore } from '@netlify/blobs';
 
-/** Configuratie: de lijst van leerlingen (met gehashte codes en ICS-links). */
+/** Configuratie: de lijst van leerlingen (met gehashte codes). */
 export const configStore = () => getStore({ name: 'config', consistency: 'strong' });
 /** Laatst gelezen agenda per leerling (al gefilterd, nooit de ruwe ICS). */
 export const icsCacheStore = () => getStore({ name: 'ics-cache', consistency: 'strong' });
@@ -12,7 +12,10 @@ export const snapshotStore = () => getStore({ name: 'snapshots', consistency: 's
 /** Mislukte aanmeldpogingen (sleutel = hash van de naam). */
 export const ratelimitStore = () => getStore({ name: 'ratelimit', consistency: 'strong' });
 
-export const ALLE_STORES = ['config', 'ics-cache', 'status', 'snapshots', 'ratelimit'] as const;
+/** Agenda-links per leerling (zie lib/link.mjs). Nooit naar de browser. */
+export const koppelStore = () => getStore({ name: 'koppelingen', consistency: 'strong' });
+
+export const ALLE_STORES = ['config', 'koppelingen', 'ics-cache', 'status', 'snapshots', 'ratelimit'] as const;
 
 export interface Leerling {
   id: string;
@@ -20,7 +23,8 @@ export interface Leerling {
   achternaam: string;
   naamSleutel: string;
   codeHash: string;
-  icsUrl: string;
+  /** Alleen in oude lijsten: wordt bij het eerste gebruik naar "koppelingen" overgezet. */
+  icsUrl?: string;
   /** Verhogen = alle toestellen van deze leerling afmelden (gebeurt bij een nieuwe code). */
   tokenVersie: number;
   groep?: string;

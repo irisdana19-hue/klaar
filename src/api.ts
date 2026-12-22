@@ -4,11 +4,15 @@ import type { Periode, Status, Taak, TaakStatus } from '../shared/types';
 
 // ---------- Sessie ----------
 
+export type KoppelStaat = 'gekoppeld' | 'ontbreekt' | 'werkt-niet';
+
 export interface Sessie {
   jeton: string;
   rol: 'leerling' | 'coach';
   voornaam: string;
   initialen: string;
+  /** Alleen bij een leerling: staat van de agenda-link bij het aanmelden. */
+  koppeling?: KoppelStaat;
 }
 
 const SESSIE = 'mijn-taken:sessie';
@@ -70,8 +74,19 @@ export async function login(voornaam: string, achternaam: string, code: string):
   return s;
 }
 
-export async function ik(): Promise<{ rol: 'leerling' | 'coach'; voornaam: string }> {
+export async function ik(): Promise<{ rol: 'leerling' | 'coach'; voornaam: string; koppeling?: KoppelStaat }> {
   return (await verzoek('/api/ik')).json();
+}
+
+// ---------- Agenda koppelen (leerling) ----------
+
+/**
+ * Stuurt de geplakte Smartschool-link naar de server. De link wordt daar gecontroleerd en bewaard,
+ * en komt nooit meer terug naar het toestel.
+ * Fouten: ServerFout met code 'ongeldig' | 'te-veel' | 'smartschool-onbereikbaar', of GeenNetwerk.
+ */
+export async function koppel(link: string): Promise<{ aantal: number }> {
+  return (await verzoek('/api/koppel', { method: 'POST', body: JSON.stringify({ link }) })).json();
 }
 
 // ---------- Week (leerling) ----------
@@ -80,6 +95,7 @@ export interface WeekAntwoord {
   week: { start: Dag; eind: Dag; iso: string; label: string; vandaag: Dag };
   leerling: { voornaam: string; initialen: string; groep: string | null };
   bron: { status: 'live' | 'cache' | 'oud' | 'kopie'; opgehaald: string | null };
+  koppeling: KoppelStaat;
   dagen: { datum: Dag; minuten: number; toetsdag: boolean; aantal: number }[];
   taken: Taak[];
   buiten: Taak[];
@@ -109,6 +125,11 @@ export async function haalWeek(start: Dag): Promise<WeekAntwoord> {
     /* toestel vol: niet erg */
   }
   return w;
+}
+
+/** Na een nieuwe of gewiste agenda-link: oude weken op dit toestel weggooien. */
+export function wisBewaardeWeken() {
+  for (const k of Object.keys(localStorage)) if (k.startsWith('mijn-taken:week:')) localStorage.removeItem(k);
 }
 
 /** Houdt maximaal 6 bewaarde weken bij. */
@@ -205,18 +226,24 @@ export interface CoachRij {
   totaal: { gepland: number; klaar: number; teLaat: number; hulp: number };
   bron: string;
   opgehaald: string | null;
+  koppeling: KoppelStaat;
   fout?: boolean;
 }
 export interface CoachAntwoord {
   week: { start: Dag; eind: Dag; iso: string; label: string; vandaag: Dag };
   coach: { voornaam: string };
   opgehaald: string | null;
-  kerncijfers: { leerlingen: number; gepland: number; klaar: number; teLaat: number; hulp: number };
+  kerncijfers: { leerlingen: number; gepland: number; klaar: number; teLaat: number; hulp: number; zonderLink: number };
   rijen: CoachRij[];
 }
 
 export async function haalCoach(start: Dag): Promise<CoachAntwoord> {
   return (await verzoek(`/api/coach?start=${start}`)).json();
+}
+
+/** Wist de agenda-link van een leerling (alleen coach). */
+export async function wisKoppelingVan(leerlingId: string): Promise<void> {
+  await verzoek('/api/coach/koppeling', { method: 'POST', body: JSON.stringify({ leerlingId, actie: 'wissen' }) });
 }
 
 /** CSV downloaden (met het jeton, dus via fetch en niet via een gewone link). */

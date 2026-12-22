@@ -3,10 +3,13 @@ import type { Config } from '@netlify/functions';
 import { DAGNAMEN_KORT, dagInBrussel, dagNummer, isoWeek, plusDagen, weekLabel } from '../../shared/datum';
 import { geenToegang, jetonUitVerzoek, verboden, vereisCoach } from './lib/auth';
 import { GEEN_CACHE, json, maandagUitVerzoek } from './lib/http';
-import { leerlingen } from './lib/stores';
+import { koppelingVan } from './lib/koppeling';
+import { leesFiche, staatVan } from './lib/link.mjs';
+import { koppelStore, leerlingen } from './lib/stores';
 import { aandachtVolgorde, coachCijfers, leesStatus, takenVanWeek } from './lib/week';
 
 const GELIJKTIJDIG = 6;
+const KOPPEL_TEKST = { gekoppeld: 'Gekoppeld', ontbreekt: 'Link ontbreekt', 'werkt-niet': 'Link werkt niet meer' };
 /** Na deze tijd lezen we Smartschool niet meer opnieuw (de functie heeft ± 10 s). */
 const BUDGET_MS = 4000;
 
@@ -30,13 +33,23 @@ export default async (req: Request) => {
       const l = lijst[i];
       const naam = `${l.voornaam} ${l.achternaam}`;
       const initialen = (l.voornaam[0] + (l.achternaam.split(/\s+/).pop()?.[0] ?? '')).toUpperCase();
+      const basis = { id: l.id, naam, initialen, groep: l.groep ?? null };
+      const leeg = { dagen: [], totaal: { gepland: 0, klaar: 0, teLaat: 0, hulp: 0 }, bron: 'geen', opgehaald: null };
+      let k: Awaited<ReturnType<typeof koppelingVan>> = null;
       try {
-        const week = await takenVanWeek(l, maandag, { nu, alleenCache: Date.now() - start > BUDGET_MS });
+        k = await koppelingVan(l);
+        if (!k) {
+          rijen[i] = { ...basis, ...leeg, koppeling: 'ontbreekt' };
+          continue;
+        }
+        const week = await takenVanWeek(l, k, maandag, { nu, alleenCache: Date.now() - start > BUDGET_MS });
         const status = await leesStatus(l.id, maandag);
         const c = coachCijfers(week.taken, status.taken, maandag, vandaag);
-        rijen[i] = { id: l.id, naam, initialen, groep: l.groep ?? null, ...c, bron: week.bron, opgehaald: week.opgehaald };
+        const koppeling = staatVan(await leesFiche(koppelStore(), l.id));
+        rijen[i] = { ...basis, ...c, bron: week.bron, opgehaald: week.opgehaald, koppeling };
       } catch {
-        rijen[i] = { id: l.id, naam, initialen, groep: l.groep ?? null, dagen: [], totaal: { gepland: 0, klaar: 0, teLaat: 0, hulp: 0 }, bron: 'geen', opgehaald: null, fout: true };
+        const koppeling = k ? staatVan(await leesFiche(koppelStore(), l.id).catch(() => k)) : 'ontbreekt';
+        rijen[i] = { ...basis, ...leeg, koppeling, fout: true };
       }
     }
   };
@@ -53,9 +66,9 @@ export default async (req: Request) => {
       return `${DAGNAMEN_KORT[i]} ${dagNummer(d)} (klaar/gepland)`;
     });
     const regels = [
-      ['Leerling', 'Groep', ...dagKop, 'Klaar', 'Gepland', 'Te laat', 'Hulp'].map(cel).join(';'),
+      ['Leerling', 'Groep', ...dagKop, 'Klaar', 'Gepland', 'Te laat', 'Hulp', 'Agenda'].map(cel).join(';'),
       ...rijen.map((r) =>
-        [r.naam, r.groep ?? '', ...Array.from({ length: 7 }, (_, i) => (r.dagen[i] ? `${r.dagen[i].klaar}/${r.dagen[i].gepland}` : '')), r.totaal.klaar, r.totaal.gepland, r.totaal.teLaat, r.totaal.hulp]
+        [r.naam, r.groep ?? '', ...Array.from({ length: 7 }, (_, i) => (r.dagen[i] ? `${r.dagen[i].klaar}/${r.dagen[i].gepland}` : '')), r.totaal.klaar, r.totaal.gepland, r.totaal.teLaat, r.totaal.hulp, KOPPEL_TEKST[r.koppeling as keyof typeof KOPPEL_TEKST]]
           .map(cel)
           .join(';')
       ),
@@ -73,7 +86,10 @@ export default async (req: Request) => {
     week: { start: maandag, eind: plusDagen(maandag, 6), iso: isoWeek(maandag), label: weekLabel(maandag), vandaag },
     coach: { voornaam: sessie.coach.voornaam },
     opgehaald,
-    kerncijfers: { leerlingen: rijen.length, gepland: som('gepland'), klaar: som('klaar'), teLaat: som('teLaat'), hulp: som('hulp') },
+    kerncijfers: {
+      leerlingen: rijen.length, gepland: som('gepland'), klaar: som('klaar'), teLaat: som('teLaat'), hulp: som('hulp'),
+      zonderLink: rijen.filter((r) => r.koppeling !== 'gekoppeld').length,
+    },
     rijen,
   });
 };

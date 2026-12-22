@@ -4,7 +4,10 @@ import type { Config } from '@netlify/functions';
 import { dagInBrussel, isoWeek, maandagVan, plusDagen, weekLabel } from '../../shared/datum';
 import { geenToegang, vereisLeerling } from './lib/auth';
 import { json, maandagUitVerzoek } from './lib/http';
+import { koppelingVan } from './lib/koppeling';
+import { leesFiche, staatVan } from './lib/link.mjs';
 import { GeenAgenda } from './lib/smartschool';
+import { koppelStore } from './lib/stores';
 import { tijden } from './lib/tijden';
 import { bijlesInfo, dagOverzicht, eersteBijlesNa, isToetsItem, leesStatus, takenVanWeek, vakantieInWeek } from './lib/week';
 
@@ -18,9 +21,13 @@ export default async (req: Request) => {
   const maandag = maandagUitVerzoek(req, nu);
   if (!maandag) return json({ fout: 'ongeldige-week' }, 400);
 
+  // Nog geen (of een gewiste) agenda-link: de app toont "Koppel je Smartschool-agenda".
+  const k = await koppelingVan(l);
+  if (!k) return json({ fout: 'geen-koppeling' }, 409);
+
   let week;
   try {
-    week = await takenVanWeek(l, maandag, { nu });
+    week = await takenVanWeek(l, k, maandag, { nu });
   } catch (e) {
     if (e instanceof GeenAgenda) return json({ fout: 'smartschool-onbereikbaar' }, 503);
     throw e;
@@ -42,6 +49,7 @@ export default async (req: Request) => {
     week: { start: maandag, eind: zondag, iso: isoWeek(maandag), label: weekLabel(maandag), vandaag: dagInBrussel(nu) },
     leerling: { voornaam: l.voornaam, initialen: (l.voornaam[0] + (l.achternaam.split(/\s+/).pop()?.[0] ?? '')).toUpperCase(), groep: l.groep ?? null },
     bron: { status: week.bron, opgehaald: week.opgehaald },
+    koppeling: staatVan(await leesFiche(koppelStore(), l.id)),
     dagen: dagOverzicht(week.taken, maandag),
     taken: week.taken,
     buiten: week.buiten,

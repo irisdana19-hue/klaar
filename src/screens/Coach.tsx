@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { DAGNAMEN_KORT, MAANDEN, MAANDEN_KORT, dagInBrussel, dagNummer, maandIndex, maandagVan, plusDagen, type Dag } from '../../shared/datum';
-import { downloadCsv, GeenNetwerk, haalCoach, NietAangemeld, type CoachAntwoord, type CoachDag, type CoachRij, type Sessie } from '../api';
+import {
+  downloadCsv, GeenNetwerk, haalCoach, NietAangemeld, wisKoppelingVan,
+  type CoachAntwoord, type CoachDag, type CoachRij, type KoppelStaat, type Sessie,
+} from '../api';
 import { useMedia } from '../hooks';
 import { Ico } from '../icons';
 import { tijdstipTekst } from '../tekst';
@@ -37,7 +40,22 @@ function DagCel({ d, vandaag }: { d: CoachDag | undefined; vandaag: Dag }) {
   );
 }
 
+const KOPPEL_TEKST: Record<KoppelStaat, string> = {
+  gekoppeld: 'Gekoppeld',
+  ontbreekt: 'Link ontbreekt',
+  'werkt-niet': 'Link werkt niet meer',
+};
+
+function AgendaPil({ k, klein }: { k: KoppelStaat; klein?: boolean }) {
+  return (
+    <span class={`agenda-pil agenda-pil--${k}`} style={klein ? '' : 'font-size:14px;padding:4px 10px'}>
+      {KOPPEL_TEKST[k]}
+    </span>
+  );
+}
+
 function WeekCel({ r }: { r: CoachRij }) {
+  if (r.koppeling === 'ontbreekt') return <span class="niets">—</span>;
   if (r.fout) return <span class="pil pil--laat">Agenda niet bereikbaar</span>;
   const pct = r.totaal.gepland ? Math.round((r.totaal.klaar / r.totaal.gepland) * 100) : 0;
   return (
@@ -60,8 +78,9 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
   const [start, setStart] = useState<Dag>(huidige);
   const [data, setData] = useState<CoachAntwoord | null>(null);
   const [fout, setFout] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'iedereen' | 'hulp' | 'laat'>('iedereen');
+  const [filter, setFilter] = useState<'iedereen' | 'hulp' | 'laat' | 'link'>('iedereen');
   const [export_, setExport] = useState(false);
+  const [herlaad, setHerlaad] = useState(0);
   const groot = useMedia('(min-width: 900px)');
 
   useEffect(() => {
@@ -78,7 +97,41 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
     return () => {
       weg = true;
     };
-  }, [start]);
+  }, [start, herlaad]);
+
+  const wis = async (r: CoachRij) => {
+    const voornaam = r.naam.split(' ')[0];
+    const ok = confirm(
+      `De agenda-link van ${r.naam} wissen?\n\n${voornaam} moet daarna zelf opnieuw koppelen. De vinkjes blijven bewaard.`
+    );
+    if (!ok) return;
+    try {
+      await wisKoppelingVan(r.id);
+      setHerlaad((x) => x + 1);
+    } catch (e) {
+      if (e instanceof NietAangemeld) return opAfmelden();
+      setFout('Wissen lukte niet. Probeer het opnieuw.');
+    }
+  };
+
+  const wisKnop = (r: CoachRij) =>
+    r.koppeling !== 'ontbreekt' && (
+      <button type="button" class="knop-wis" onClick={() => wis(r)}>
+        Koppeling wissen<span class="visueel-verborgen"> van {r.naam}</span>
+      </button>
+    );
+
+  const zonderLink = !!data && data.kerncijfers.zonderLink > 0 && (
+    <div class="melding melding--oranje" role="status" style="flex-direction:row;align-items:center;gap:10px;color:var(--let-op)">
+      <Ico d="link" size={24} />
+      <span style="color:var(--tekst);font-size:16px">
+        <strong>
+          {data.kerncijfers.zonderLink === 1 ? '1 leerling' : `${data.kerncijfers.zonderLink} leerlingen`} zonder werkende agenda-link.
+        </strong>{' '}
+        Ze zien hun taken pas als ze (opnieuw) koppelen.
+      </span>
+    </div>
+  );
 
   const exporteer = async () => {
     if (!data) return;
@@ -155,6 +208,7 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
             </div>
           </div>
           {status}
+          {zonderLink}
           {data && kc && (
             <>
               <section aria-label="Kerncijfers" class="kerncijfers">
@@ -169,14 +223,15 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
                   <caption class="visueel-verborgen">Taken per leerling en per dag, {data.week.label}</caption>
                   <thead>
                     <tr>
-                      <th scope="col" style="width:18%">Leerling</th>
+                      <th scope="col" style="width:16%">Leerling</th>
                       {dagen.map((d, i) => (
                         <th scope="col" class={d === vandaag ? 'vandaag' : ''}>
                           {Hoofd(DAGNAMEN_KORT[i])} {dagNummer(d)}
                           {d === vandaag ? ' · vandaag' : ''}
                         </th>
                       ))}
-                      <th scope="col" style="width:19%">Week</th>
+                      <th scope="col" style="width:16%">Week</th>
+                      <th scope="col" style="width:12%">Agenda</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -196,6 +251,12 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
                         <td>
                           <WeekCel r={r} />
                         </td>
+                        <td>
+                          <div class="cel" style="align-items:flex-start;gap:6px">
+                            <AgendaPil k={r.koppeling} klein />
+                            {wisKnop(r)}
+                          </div>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -208,6 +269,7 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
                       <td>
                         {kc.klaar}/{kc.gepland} klaar · {kc.teLaat} te laat · {kc.hulp} hulp
                       </td>
+                      <td>{kc.leerlingen - kc.zonderLink}/{kc.leerlingen} gekoppeld</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -228,7 +290,9 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
   }
 
   // ---------- Mobiel ----------
-  const rijen = (data?.rijen ?? []).filter((r) => (filter === 'hulp' ? r.totaal.hulp > 0 : filter === 'laat' ? r.totaal.teLaat > 0 : true));
+  const rijen = (data?.rijen ?? []).filter((r) =>
+    filter === 'hulp' ? r.totaal.hulp > 0 : filter === 'laat' ? r.totaal.teLaat > 0 : filter === 'link' ? r.koppeling !== 'gekoppeld' : true
+  );
   return (
     <main class="week" style="gap:16px">
       <header class="week__kop">
@@ -260,6 +324,7 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
       </nav>
       {bijgewerkt && <p style="margin:0;font-size:15px;color:var(--tekst-zacht)">{bijgewerkt}</p>}
       {status}
+      {zonderLink}
       {kc && (
         <div class="kc-mobiel">
           <div class="kc"><span>Klaar</span><strong>{kc.klaar} / {kc.gepland}</strong></div>
@@ -276,6 +341,7 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
                 ['iedereen', 'Iedereen'],
                 ['hulp', 'Hulp nodig'],
                 ['laat', 'Te laat'],
+                ['link', 'Zonder link'],
               ] as const
             ).map(([k, l]) => (
               <button type="button" class="filter" aria-pressed={filter === k} onClick={() => setFilter(k)}>
@@ -301,11 +367,16 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
                       <span style={`width:${pct}%`} />
                     </span>
                     <div style="display:flex;gap:6px;flex-wrap:wrap">
-                      {r.fout && <span class="pil pil--laat" style="font-size:14px;padding:4px 10px">Agenda niet bereikbaar</span>}
+                      {r.koppeling !== 'gekoppeld' && <AgendaPil k={r.koppeling} />}
+                      {r.fout && r.koppeling === 'gekoppeld' && <span class="pil pil--laat" style="font-size:14px;padding:4px 10px">Agenda niet bereikbaar</span>}
                       {r.totaal.teLaat > 0 && <span class="pil pil--laat" style="font-size:14px;padding:4px 10px">{r.totaal.teLaat} te laat</span>}
                       {r.totaal.hulp > 0 && <span class="pil pil--hulp" style="font-size:14px;padding:4px 10px">Vraagt hulp</span>}
-                      {!r.fout && !r.totaal.teLaat && !r.totaal.hulp && <span class="pil pil--ok" style="font-size:14px;padding:4px 10px">Op schema</span>}
+                      {!r.fout && r.koppeling === 'gekoppeld' && !r.totaal.teLaat && !r.totaal.hulp && (
+                        <span class="pil pil--ok" style="font-size:14px;padding:4px 10px">Op schema</span>
+                      )}
                     </div>
+                    {/* Op de telefoon alleen bij een kapotte link (op de computer bij iedereen). */}
+                    {r.koppeling === 'werkt-niet' && <div>{wisKnop(r)}</div>}
                   </div>
                 </li>
               );

@@ -49,13 +49,15 @@ En local, `netlify dev` lit `.env` automatiquement. Sur Netlify : **Project conf
    ```
    - `id` : identifiant court et unique (lettres, chiffres, `-`, `_`). **Ne le change jamais** pour un élève : les coches sont liées à cet id.
    - `code` : 4 chiffres. `groep` : facultatif.
-   - `icsUrl` : le lien d'abonnement à l'agenda Smartschool de l'élève (`webcal://` est accepté).
+   - `icsUrl` : **facultatif**. Le lien d'abonnement à l'agenda Smartschool de l'élève (`webcal://` est accepté). Si tu le laisses vide, l'élève le collera lui-même dans l'app (voir « L'élève relie son agenda »).
 2. Vérifie le fichier : `node scripts/upload-leerlingen.mjs --essai`
 3. Envoie-le :
    - en local (pour `netlify dev`) : `node scripts/upload-leerlingen.mjs`
    - en production : `node scripts/upload-leerlingen.mjs --prod` (voir ci-dessous)
 
-Le script remplace chaque code par un hash (scrypt + sel) et envoie toute la liste dans le store privé `config`. Les liens ICS ne vont jamais vers le navigateur.
+Le script remplace chaque code par un hash (scrypt + sel) et envoie la liste dans le store privé `config`. Les liens vont dans le store privé `koppelingen` et ne vont jamais vers le navigateur.
+- **Un lien que l'élève a collé lui-même n'est jamais remplacé ni effacé par le script**, même si ton fichier contient un autre lien. Le script l'indique (« Liens collés par l'élève, gardés tels quels : … »).
+- Un même lien pour deux élèves est refusé, et dans ce cas **rien** n'est envoyé.
 - **Changer un code** : modifie-le dans le fichier et relance le script. Ce seul élève devra se reconnecter sur son téléphone, les autres restent connectés.
 - **Retirer un élève** : enlève sa ligne et relance le script. Il ne peut plus se connecter. Ses coches restent jusqu'au grand nettoyage de fin d'année.
 - La connexion ne tient pas compte des majuscules, des accents, des tirets ni des espaces : « el-amrani » = « El Amrani ».
@@ -73,6 +75,29 @@ NETLIFY_SITE_ID=… NETLIFY_AUTH_TOKEN=… node scripts/upload-leerlingen.mjs --
 node scripts/hash-coach.mjs --env
 ```
 Le script demande voornaam, achternaam et code (masqué). Il met à jour `.env` (et y crée `SESSION_SECRET` s'il manque), puis affiche la valeur complète de `COACHES`. Copie-la dans la variable `COACHES` sur Netlify, à la place de l'ancienne. Un coach qui existe déjà (même nom) est remplacé, et ses sessions ouvertes sont fermées. Pour **retirer** un coach, enlève son entrée de la liste JSON. Le compte coach utilise le même écran de connexion que les élèves.
+
+## L'élève relie son agenda (« Koppel je Smartschool-agenda »)
+Un élève sans lien peut se connecter normalement. Il arrive alors sur un écran qui lui explique quoi faire : Smartschool → Planner → Instellingen → **Planner delen (ICS export)** → copier le lien → le coller dans l'app → « Koppel mijn agenda ».
+
+Le serveur accepte le lien seulement si :
+- il commence par `https://` (ou `webcal://`), sur un sous-domaine de `smartschool.be`, avec un chemin qui commence par `/planner/sync/ics/` ;
+- Smartschool renvoie vraiment un agenda (les redirections vers un autre site sont refusées) ;
+- il n'appartient pas déjà à un autre élève.
+
+Sinon : « Deze link werkt niet. Kopieer hem opnieuw of vraag hulp aan je begeleider. » 10 essais par heure au maximum. Si ça marche : « Gelukt! We vonden x taken voor deze week. », puis Mijn week.
+
+Les liens envoyés avant cette version (dans `config`) sont déplacés automatiquement dans `koppelingen` à la première utilisation : rien à faire.
+
+Le lien est gardé seulement sur le serveur et n'est **plus jamais affiché**, ni à l'élève ni au coach. L'élève peut le remplacer : menu (ses initiales) → « Mijn agenda-link vervangen ».
+
+**Côté coach**, chaque élève a une étiquette :
+- **Gekoppeld** : tout va bien ;
+- **Link ontbreekt** : l'élève doit encore coller son lien ;
+- **Link werkt niet meer** : Smartschool refuse le lien (supprimé, renouvelé…). L'élève voit « Je agenda-link werkt niet meer » avec un bouton pour recommencer. Si Smartschool est seulement en panne, l'étiquette reste « Gekoppeld ».
+
+Le bouton **« Koppeling wissen »** (sur ordinateur pour tous, sur téléphone pour les liens qui ne marchent plus) efface le lien. Les coches et l'historique restent. L'élève devra coller un lien à sa prochaine visite. Si ce lien est encore dans ton `leerlingen.local.json`, il reviendra au prochain envoi du script.
+
+**Tester en local** avec un faux Smartschool : mets `KLAAR_TEST_ICS_PREFIX=http://localhost:8099/planner/sync/ics/` dans `.env`. Cette valeur est ignorée en dehors de `netlify dev` : ne la mets jamais sur Netlify.
 
 ## Changer la grille de temps
 Tout est dans `config/tijden.json`. Après une modification, lance `npm test` pour vérifier que rien n'est cassé.
@@ -93,12 +118,15 @@ Les séances ont un identifiant stable : UID Smartschool + `#numéro`. Si tu cha
 | `GET /api/ik` | connecté | Vérifie un jeton gardé sur le téléphone |
 | `GET /api/week?start=AAAA-MM-JJ` | élève | Tâches de la semaine, temps, statuts, prochaine bijles, vacances |
 | `POST /api/status` | élève | Enregistre Te doen / Bezig / Klaar et « hulp nodig » |
+| `POST /api/koppel` | élève | Contrôle et enregistre le lien de son agenda Smartschool |
 | `GET /api/coach?start=…[&formaat=csv]` | coach uniquement | Vue du groupe (et export CSV) |
+| `POST /api/coach/koppeling` | coach uniquement | Efface le lien agenda d'un élève |
 
 **Stockage (Netlify Blobs, privé) :**
 | Store | Clé | Contenu |
 |---|---|---|
-| `config` | `leerlingen` | Liste des élèves : codes hachés, liens ICS |
+| `config` | `leerlingen` | Liste des élèves : codes hachés (sans liens) |
+| `koppelingen` | `leerling/<id>`, `link/<hash>` | Lien agenda de chaque élève (origine : élève ou script, dernier contrôle) + index pour refuser les doublons |
 | `ics-cache` | `<id élève>` | Dernière lecture de l'agenda, **déjà nettoyée** (jamais l'ICS brut), + date où chaque tâche est apparue |
 | `status` | `<id élève>/<semaine ISO>` | Statut de chaque tâche + journal de tous les changements |
 | `snapshots` | `<id élève>/<semaine ISO>` | Copie figée des tâches de la semaine : l'historique reste lisible même si Smartschool change |
@@ -142,7 +170,7 @@ L'élève reste connecté 90 jours sur ce téléphone. « Afmelden » (menu avec
    ```bash
    NETLIFY_SITE_ID=… NETLIFY_AUTH_TOKEN=… node scripts/supprimer-tout.mjs --prod --essai
    ```
-2. **Tout supprimer** : liste des élèves (codes hachés, liens ICS), agendas en cache, coches et journal, historique des semaines, essais de connexion. Le script demande de taper « oui », supprime, puis relit chaque store pour vérifier qu'il est vide. **Il n'y a pas de corbeille.**
+2. **Tout supprimer** : liste des élèves (codes hachés), liens agenda, agendas en cache, coches et journal, historique des semaines, essais de connexion. Le script demande de taper « oui », supprime, puis relit chaque store pour vérifier qu'il est vide. **Il n'y a pas de corbeille.**
    ```bash
    NETLIFY_SITE_ID=… NETLIFY_AUTH_TOKEN=… node scripts/supprimer-tout.mjs --prod
    ```
@@ -156,7 +184,7 @@ L'élève reste connecté 90 jours sur ce téléphone. « Afmelden » (menu avec
 
 Pour **une nouvelle année**, reprends simplement « Ajouter ou modifier des élèves » avec la nouvelle liste.
 
-Variante : `--garder-eleves` efface les coches, l'historique et les caches mais garde la liste des élèves (utile pour repartir à zéro en cours d'année). Sans `--prod`, le script agit sur les données locales de `netlify dev`.
+Variante : `--garder-eleves` efface les coches, l'historique et les caches mais garde la liste des élèves et leurs liens agenda (utile pour repartir à zéro en cours d'année). Sans `--prod`, le script agit sur les données locales de `netlify dev`.
 
 ## Pas encore dans cette version
 Temps réellement passé, tâches ajoutées à la main, notes, page parents. Le modèle de données leur laisse de la place (par exemple `minutenBesteed` dans un statut), mais rien n'est affiché.

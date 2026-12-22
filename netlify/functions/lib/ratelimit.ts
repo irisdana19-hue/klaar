@@ -25,3 +25,16 @@ export async function noteerMislukt(naamSleutel: string, nu = Date.now()): Promi
 export async function wisPogingen(naamSleutel: string): Promise<void> {
   await ratelimitStore().delete(sleutel(naamSleutel));
 }
+
+/**
+ * Algemene teller: telt deze poging mee en zegt of ze nog mag (max pogingen per venster).
+ * Gebruikt voor het koppelen van een agenda (10 per uur per leerling).
+ */
+export async function binnenLimiet(soort: string, id: string, max: number, vensterMs: number, nu = Date.now()): Promise<boolean> {
+  const k = createHash('sha256').update(soort + '|' + id).digest('hex');
+  const ruw = (await ratelimitStore().get(k, { type: 'json' })) as { pogingen?: number[] } | null;
+  const pogingen = (ruw?.pogingen ?? []).filter((t) => nu - t < vensterMs);
+  if (pogingen.length >= max) return false;
+  await ratelimitStore().setJSON(k, { pogingen: [...pogingen, nu] });
+  return true;
+}

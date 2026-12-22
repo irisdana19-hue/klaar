@@ -6,7 +6,7 @@
 //   node scripts/supprimer-tout.mjs --prod          → production (voir README)
 //   options :
 //     --essai          compte ce qui serait supprimé, sans rien supprimer
-//     --garder-eleves  garde la liste des élèves (store « config ») : remise à zéro des coches seulement
+//     --garder-eleves  garde la liste des élèves et leurs liens agenda : remise à zéro des coches seulement
 import { confirmer, ouvrir, STORES } from './lib/blobs.mjs';
 
 const args = process.argv.slice(2);
@@ -19,7 +19,7 @@ if (inconnus.length) {
   process.exit(1);
 }
 
-const cibles = STORES.filter((s) => !(garderEleves && s === 'config'));
+const cibles = STORES.filter((s) => !(garderEleves && (s === 'config' || s === 'koppelingen')));
 
 let connexion;
 try {
@@ -44,7 +44,7 @@ try {
     total += parStore[nom].length;
     console.log(`  ${nom.padEnd(10)} ${parStore[nom].length} élément(s)`);
   }
-  if (garderEleves) console.log('  (config gardé : la liste des élèves reste)');
+  if (garderEleves) console.log('  (config et koppelingen gardés : les élèves et leurs liens restent)');
 
   if (essai || total === 0) {
     console.log(total === 0 ? 'Rien à supprimer.' : 'Mode essai : rien n’a été supprimé.');

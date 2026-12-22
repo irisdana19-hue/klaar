@@ -4,6 +4,7 @@ import type { Periode, Status, Taak, TaakStatus } from '../../../shared/types';
 import type { Agenda, Bijles } from './ics-parser';
 import { volgendeBijles } from './ics-parser';
 import { plan } from './planner';
+import type { Koppeling } from './link.mjs';
 import { agendaVan, type Bron } from './smartschool';
 import { snapshotStore, statusStore, type Leerling } from './stores';
 import { tijden } from './tijden';
@@ -85,10 +86,11 @@ export function coachCijfers(taken: Taak[], status: Record<string, TaakStatus>, 
 
 /** Wie aandacht nodig heeft komt eerst: hulpvragen, dan te laat, dan het minst klaar. */
 export function aandachtVolgorde(
-  a: { naam: string; totaal: { gepland: number; klaar: number; teLaat: number; hulp: number } },
+  a: { naam: string; koppeling?: string; totaal: { gepland: number; klaar: number; teLaat: number; hulp: number } },
   b: typeof a
 ): number {
-  const score = (x: typeof a) => x.totaal.hulp * 3 + x.totaal.teLaat * 2;
+  // Zonder werkende agenda-link eerst: daar moet de coach iets doen.
+  const score = (x: typeof a) => (x.koppeling && x.koppeling !== 'gekoppeld' ? 1000 : 0) + x.totaal.hulp * 3 + x.totaal.teLaat * 2;
   const ratio = (x: typeof a) => (x.totaal.gepland ? x.totaal.klaar / x.totaal.gepland : 1);
   return score(b) - score(a) || ratio(a) - ratio(b) || a.naam.localeCompare(b.naam, 'nl');
 }
@@ -154,7 +156,8 @@ export interface WeekData {
  * - Deze en volgende weken: live berekend; de kopie wordt mee bijgewerkt.
  */
 export async function takenVanWeek(
-  l: Pick<Leerling, 'id' | 'icsUrl'>,
+  l: Pick<Leerling, 'id'>,
+  k: Koppeling | null,
   maandag: Dag,
   opties: { nu?: Date; alleenCache?: boolean } = {}
 ): Promise<WeekData> {
@@ -166,7 +169,7 @@ export async function takenVanWeek(
 
   let resultaat: Awaited<ReturnType<typeof agendaVan>> | null = null;
   try {
-    resultaat = await agendaVan(l, { nu, alleenCache: opties.alleenCache });
+    resultaat = await agendaVan(l, k, { nu, alleenCache: opties.alleenCache });
   } catch (e) {
     if (!kopie) throw e;
   }

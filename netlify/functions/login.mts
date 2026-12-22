@@ -1,6 +1,8 @@
-// POST /api/login  { voornaam, achternaam, code }  →  { jeton, rol, voornaam, initialen }
+// POST /api/login  { voornaam, achternaam, code }  →  { jeton, rol, voornaam, initialen, koppeling? }
 import type { Config } from '@netlify/functions';
 import { coachId, coaches, maakJeton } from './lib/auth';
+import { koppelingVan } from './lib/koppeling';
+import { staatVan } from './lib/link.mjs';
 import { controleerCode, isGeldigeCode, naamSleutel } from './lib/naam-en-code.mjs';
 import { isGeblokkeerd, noteerMislukt, wisPogingen } from './lib/ratelimit';
 import { leerlingen } from './lib/stores';
@@ -35,9 +37,9 @@ export default async (req: Request) => {
   }
 
   // Leerlingen en coaches met die naam (meestal 0 of 1).
-  const kandidaten: { rol: 'leerling' | 'coach'; id: string; tv: number; hash: string; voornaam: string; achternaam: string }[] = [];
+  const kandidaten: { rol: 'leerling' | 'coach'; id: string; tv: number; hash: string; voornaam: string; achternaam: string; icsUrl?: string }[] = [];
   for (const l of await leerlingen()) {
-    if (l.naamSleutel === naam) kandidaten.push({ rol: 'leerling', id: l.id, tv: l.tokenVersie ?? 0, hash: l.codeHash, voornaam: l.voornaam, achternaam: l.achternaam });
+    if (l.naamSleutel === naam) kandidaten.push({ rol: 'leerling', id: l.id, tv: l.tokenVersie ?? 0, hash: l.codeHash, voornaam: l.voornaam, achternaam: l.achternaam, icsUrl: l.icsUrl });
   }
   for (const c of coaches()) {
     if (`${naamSleutel(c.voornaam)}|${naamSleutel(c.achternaam)}` === naam) {
@@ -64,8 +66,10 @@ export default async (req: Request) => {
 
   await wisPogingen(naam);
   const jeton = maakJeton({ sub: gevonden.id, rol: gevonden.rol, tv: gevonden.tv });
+  // Leerling zonder agenda-link: de app gaat meteen naar "Koppel je Smartschool-agenda".
+  const koppeling = gevonden.rol === 'leerling' ? staatVan(await koppelingVan({ id: gevonden.id, icsUrl: gevonden.icsUrl })) : undefined;
   return Response.json(
-    { jeton, rol: gevonden.rol, voornaam: gevonden.voornaam, initialen: initialen(gevonden.voornaam, gevonden.achternaam) },
+    { jeton, rol: gevonden.rol, voornaam: gevonden.voornaam, initialen: initialen(gevonden.voornaam, gevonden.achternaam), koppeling },
     { headers: GEEN_CACHE }
   );
 };

@@ -1268,3 +1268,131 @@
   gap: 6px;
   cursor: pointer;
 }
+
+/* ---------- Agenda koppelen ---------- */
+.koppel__uitleg {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--tekst-zacht);
+}
+.stappen {
+  list-style: none;
+  margin: 0;
+  padding: 16px;
+  background: var(--wit);
+  border: 1px solid var(--lijn);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.stappen li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.stappen__nr {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--petrol-zacht);
+  color: var(--marine);
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.inp--fout {
+  border-color: var(--fout);
+}
+.koppel__klein {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--tekst-zacht);
+  text-align: center;
+}
+.koppel__voet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.knop-tekst {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--knop);
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.knop-tekst:hover {
+  background: var(--achtergrond);
+}
+.melding--groen {
+  background: var(--klaar-zacht);
+  border: 1px solid var(--klaar-rand);
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  color: var(--klaar);
+}
+.melding--groen .tekst {
+  color: var(--tekst);
+  font-size: 17px;
+  flex: 1;
+}
+.melding__sluit {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tekst-zacht);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.agenda-pil {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.agenda-pil--gekoppeld {
+  background: var(--klaar-zacht);
+  color: var(--klaar);
+}
+.agenda-pil--ontbreekt {
+  background: var(--bezig-zacht);
+  color: var(--let-op);
+}
+.agenda-pil--werkt-niet {
+  background: var(--fout-zacht);
+  color: var(--fout);
+}
+.knop-wis {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--lijn-veld);
+  background: var(--wit);
+  color: var(--fout);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { DAGNAMEN, dagInBrussel, duur, maandagVan, plusDagen, type Dag } from '../../shared/datum';
 import type { Status, Taak, TaakStatus } from '../../shared/types';
 import {
-  bewaardeWeek, bewaarStatus, GeenNetwerk, haalWeek, NietAangemeld, startWachtrij, wachtrij, type Sessie, type WeekAntwoord,
+  bewaardeWeek, bewaarStatus, GeenNetwerk, haalWeek, NietAangemeld, ServerFout, startWachtrij, wachtrij, wisBewaardeWeken,
+  type Sessie, type WeekAntwoord,
 } from '../api';
 import { TaakKaart, type KaartActies } from '../components/TaakKaart';
 import { useMedia } from '../hooks';
@@ -12,7 +13,21 @@ import { Detail } from './Detail';
 
 type Laden = 'laden' | 'ok' | 'geen-netwerk' | 'fout';
 
-export function Week({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () => void }) {
+export function Week({
+  sessie,
+  opAfmelden,
+  melding,
+  opMeldingWeg,
+  opKoppelen,
+}: {
+  sessie: Sessie;
+  opAfmelden: () => void;
+  /** Korte melding bovenaan (bv. na het koppelen van de agenda). */
+  melding?: string | null;
+  opMeldingWeg?: () => void;
+  /** nieuw = er is geen link (meer); vervangen = de leerling kiest zelf een nieuwe link. */
+  opKoppelen: (modus: 'nieuw' | 'vervangen') => void;
+}) {
   const [start, setStart] = useState<Dag>(() => maandagVan(dagInBrussel(new Date())));
   const [data, setData] = useState<WeekAntwoord | null>(() => bewaardeWeek(maandagVan(dagInBrussel(new Date()))));
   const [laden, setLaden] = useState<Laden>('laden');
@@ -31,10 +46,14 @@ export function Week({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =>
         setLaden('ok');
       } catch (e) {
         if (e instanceof NietAangemeld) return opAfmelden();
+        if (e instanceof ServerFout && e.code === 'geen-koppeling') {
+          wisBewaardeWeken();
+          return opKoppelen('nieuw');
+        }
         setLaden(e instanceof GeenNetwerk ? 'geen-netwerk' : 'fout');
       }
     },
-    [opAfmelden]
+    [opAfmelden, opKoppelen]
   );
 
   useEffect(() => {
@@ -89,6 +108,10 @@ export function Week({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =>
       </button>
       {menu && (
         <div class="menu" role="menu">
+          <button type="button" role="menuitem" onClick={() => opKoppelen('vervangen')}>
+            <Ico d="link" />
+            Mijn agenda-link vervangen
+          </button>
           <button type="button" role="menuitem" onClick={opAfmelden}>
             <Ico d="afmelden" />
             Afmelden
@@ -112,7 +135,40 @@ export function Week({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =>
     </nav>
   );
 
-  const offline = (laden === 'geen-netwerk' || data?.bron.status === 'oud') && data && (
+  const linkKapot = laden !== 'geen-netwerk' && data?.koppeling === 'werkt-niet';
+
+  const gelukt = melding && (
+    <div class="melding melding--groen" role="status">
+      <Ico d="vink" size={26} style="stroke-width:2.4" />
+      <span class="tekst">
+        <strong>{melding}</strong>
+      </span>
+      <button type="button" class="melding__sluit" aria-label="Melding sluiten" onClick={opMeldingWeg}>
+        <Ico d="sluiten" />
+      </button>
+    </div>
+  );
+
+  const kapot = linkKapot && (
+    <div class="melding melding--oranje" role="status">
+      <div style="display:flex;gap:10px;align-items:flex-start;color:#8A4006">
+        <Ico d="link" size={24} />
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <strong style="font-size:17px">Je agenda-link werkt niet meer</strong>
+          <span style="font-size:15px;line-height:1.4;color:var(--tekst)">
+            {data?.bron.opgehaald ? `Je ziet je taken van ${tijdstipTekst(data.bron.opgehaald, vandaag)}. ` : ''}
+            Koppel je agenda opnieuw. Vraag hulp aan je begeleider als het niet lukt.
+          </span>
+        </div>
+      </div>
+      <button type="button" class="knop-rand" onClick={() => opKoppelen('vervangen')}>
+        <Ico d="link" />
+        Opnieuw koppelen
+      </button>
+    </div>
+  );
+
+  const offline = !linkKapot && (laden === 'geen-netwerk' || data?.bron.status === 'oud') && data && (
     <div class="melding melding--oranje" role="status">
       <div style="display:flex;gap:10px;align-items:flex-start;color:#8A4006">
         <Ico d="wolkUit" size={24} />
@@ -261,6 +317,8 @@ export function Week({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =>
             </div>
             {weekNav}
           </div>
+          {gelukt}
+          {kapot}
           {offline}
           {druk}
           {laadTekst}
@@ -336,6 +394,8 @@ export function Week({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =>
         </header>
         <h1 class="hoi">Hoi {sessie.voornaam}!</h1>
         {weekNav}
+        {gelukt}
+        {kapot}
         {offline}
         {druk}
         {laadTekst}
