@@ -28,6 +28,8 @@ export interface Leerling {
   /** Verhogen = alle toestellen van deze leerling afmelden (gebeurt bij een nieuwe code). */
   tokenVersie: number;
   groep?: string;
+  /** Klas van de naschoolse begeleiding (bv. "Zuid - Middel 3"): bepaalt welke coach de leerling ziet. */
+  klas?: string;
 }
 
 let cache: { tijd: number; lijst: Leerling[] } | null = null;

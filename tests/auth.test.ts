@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leesJeton, maakJeton } from '../netlify/functions/lib/auth';
+import { leesJeton, maakJeton, zietLeerling } from '../netlify/functions/lib/auth';
 import { controleerCode, hashCode, isGeldigeCode, naamSleutel } from '../netlify/functions/lib/naam-en-code.mjs';
 
 const GEHEIM = 'test-geheim-'.padEnd(48, 'x');
@@ -68,5 +68,23 @@ describe('jetons', () => {
     expect(leesJeton('abc', nu, GEHEIM)).toBeNull();
     expect(leesJeton('', nu, GEHEIM)).toBeNull();
     expect(leesJeton(j + '.x', nu, GEHEIM)).toBeNull();
+  });
+});
+
+describe('welke leerlingen ziet een coach', () => {
+  const l3 = { klas: 'Zuid - Middel 3' };
+  it('zonder groepen: de coördinator ziet iedereen', () => {
+    expect(zietLeerling({}, l3)).toBe(true);
+    expect(zietLeerling({}, { klas: null })).toBe(true);
+  });
+  it('met klassen: alleen die klassen (hoofdletters en spaties maken niet uit)', () => {
+    expect(zietLeerling({ groepen: ['zuid -  MIDDEL 3 '] }, l3)).toBe(true);
+    expect(zietLeerling({ groepen: ['Zuid - Middel 4'] }, l3)).toBe(false);
+    expect(zietLeerling({ groepen: ['Zuid - Middel 4', 'Zuid - Middel 3'] }, l3)).toBe(true);
+  });
+  it('een leerling zonder klas of een lege lijst: niet zichtbaar', () => {
+    expect(zietLeerling({ groepen: ['Zuid - Middel 3'] }, {})).toBe(false);
+    expect(zietLeerling({ groepen: [] }, l3)).toBe(false);
+    expect(zietLeerling({ groepen: 'alles' as any }, l3)).toBe(false); // kapotte waarde: veilig = niets
   });
 });

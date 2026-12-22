@@ -44,11 +44,11 @@ En local, `netlify dev` lit `.env` automatiquement. Sur Netlify : **Project conf
 1. Complète `leerlingen.local.json` à la racine du projet. Ce fichier n'est **jamais** envoyé sur Git.
    ```json
    [
-     { "id": "L030", "voornaam": "…", "achternaam": "…", "code": "1234", "icsUrl": "https://….smartschool.be/…", "groep": "3e jaar" }
+     { "id": "L030", "voornaam": "…", "achternaam": "…", "code": "1234", "icsUrl": "https://….smartschool.be/…", "groep": "3e jaar", "klas": "Zuid - Middel 3" }
    ]
    ```
    - `id` : identifiant court et unique (lettres, chiffres, `-`, `_`). **Ne le change jamais** pour un élève : les coches sont liées à cet id.
-   - `code` : 4 chiffres. `groep` : facultatif.
+   - `code` : 4 chiffres. `groep` (année) et `klas` (classe de la naschoolse begeleiding, ex. « Zuid - Middel 3 ») : facultatifs. `klas` décide quel coach voit l'élève.
    - `icsUrl` : **facultatif**. Le lien d'abonnement à l'agenda Smartschool de l'élève (`webcal://` est accepté). Si tu le laisses vide, l'élève le collera lui-même dans l'app (voir « L'élève relie son agenda »).
 2. Vérifie le fichier : `node scripts/upload-leerlingen.mjs --essai`
 3. Envoie-le :
@@ -83,7 +83,17 @@ Le script lit `leerlingen.local.json` et crée **sur ton ordinateur** `kaartjes.
 ```bash
 node scripts/hash-coach.mjs --env
 ```
-Le script demande voornaam, achternaam et code (masqué). Il met à jour `.env` (et y crée `SESSION_SECRET` s'il manque), puis affiche la valeur complète de `COACHES`. Copie-la dans la variable `COACHES` sur Netlify, à la place de l'ancienne. Un coach qui existe déjà (même nom) est remplacé, et ses sessions ouvertes sont fermées. Pour **retirer** un coach, enlève son entrée de la liste JSON. Le compte coach utilise le même écran de connexion que les élèves.
+Le script demande voornaam, achternaam, code (masqué) et **les classes que ce coach peut voir** : il affiche les classes de `leerlingen.local.json` (champ `klas`), tu choisis des numéros (ex. `1,3`) ou `*` pour **tous les élèves** (la coordinatrice). Il met à jour `.env` (et y crée `SESSION_SECRET` s'il manque), affiche la valeur complète de `COACHES` et, sur Mac, la copie déjà dans le presse-papiers.
+
+Colle cette valeur sur Netlify : **Keys and secrets → COACHES → Edit → champ « Live app »**, puis **Save**, puis une **mise en ligne** (`[deploy]`) : une variable modifiée n'agit qu'après.
+
+- **Ton `.env` doit contenir tous les coachs** (le script part de ce qui s'y trouve). Sur un nouvel ordinateur, recopie d'abord la ligne `COACHES=…` actuelle dans `.env`, sinon la nouvelle valeur ne contiendrait que le nouveau coach.
+- **Changer les classes d'un coach** : relance le script avec le même nom, appuie sur Entrée pour garder son code, choisis les nouvelles classes.
+- Après avoir ajouté ou changé des `klas` dans `leerlingen.local.json`, renvoie le fichier (`upload-leerlingen.mjs --prod`) : sinon le serveur ne les connaît pas.
+- **Changer un code** : relance le script avec le même nom et tape le nouveau code ; ses sessions ouvertes sont fermées.
+- **Retirer un coach** : enlève son entrée de la ligne `COACHES` (dans `.env` et sur Netlify).
+- Un coach sans champ `groepen` voit **tous** les élèves ; avec `groepen`, seulement les élèves dont la `klas` correspond (majuscules et espaces ignorés). Un élève sans `klas` n'est visible que par la coordinatrice. La règle est vérifiée sur le serveur, aussi pour l'export CSV et « Koppeling wissen ».
+- Le compte coach utilise le même écran de connexion que les élèves.
 
 ## L'élève relie son agenda (« Koppel je Smartschool-agenda »)
 Un élève sans lien peut se connecter normalement. Il arrive alors sur un écran qui lui explique quoi faire : Smartschool → Planner → Instellingen → **Planner delen (ICS export)** → copier le lien → le coller dans l'app → « Koppel mijn agenda ».

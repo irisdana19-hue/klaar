@@ -62,7 +62,8 @@ const eleves = brut.map((e, i) => {
   if (parNomEtCode.has(cle + '#' + code)) problemes.push(`${ligne} : même nom et même code qu'un autre élève (connexion impossible à distinguer).`);
   parNomEtCode.set(cle + '#' + code, id);
   const groep = e?.groep ? String(e.groep).trim().slice(0, 40) : undefined;
-  return { id, voornaam, achternaam, naamSleutel: cle, code, icsUrl, groep };
+  const klas = e?.klas ? String(e.klas).trim().replace(/\s+/g, ' ').slice(0, 60) : undefined;
+  return { id, voornaam, achternaam, naamSleutel: cle, code, icsUrl, groep, klas };
 });
 if (problemes.length) erreur('Problèmes dans ' + fichier + ' :\n  - ' + problemes.join('\n  - '));
 

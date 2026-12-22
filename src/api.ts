@@ -231,7 +231,8 @@ export interface CoachRij {
 }
 export interface CoachAntwoord {
   week: { start: Dag; eind: Dag; iso: string; label: string; vandaag: Dag };
-  coach: { voornaam: string };
+  /** groepen = null: de coördinator, die iedereen ziet. */
+  coach: { voornaam: string; groepen: string[] | null };
   opgehaald: string | null;
   kerncijfers: { leerlingen: number; gepland: number; klaar: number; teLaat: number; hulp: number; zonderLink: number };
   rijen: CoachRij[];
