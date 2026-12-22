@@ -83,7 +83,16 @@ Le script lit `leerlingen.local.json` et crée **sur ton ordinateur** `kaartjes.
 ```bash
 node scripts/hash-coach.mjs --env
 ```
-Le script demande voornaam, achternaam et code (masqué). Il met à jour `.env` (et y crée `SESSION_SECRET` s'il manque), puis affiche la valeur complète de `COACHES`. Copie-la dans la variable `COACHES` sur Netlify, à la place de l'ancienne. Un coach qui existe déjà (même nom) est remplacé, et ses sessions ouvertes sont fermées. Pour **retirer** un coach, enlève son entrée de la liste JSON. Le compte coach utilise le même écran de connexion que les élèves.
+Le script demande voornaam, achternaam, code (masqué) et **les groupes que ce coach peut voir** : il affiche les groupes de `leerlingen.local.json` (champ `groep`), tu choisis des numéros (ex. `1,3`) ou `*` pour **tous les élèves** (la coordinatrice). Il met à jour `.env` (et y crée `SESSION_SECRET` s'il manque), affiche la valeur complète de `COACHES` et, sur Mac, la copie déjà dans le presse-papiers.
+
+Colle cette valeur sur Netlify : **Keys and secrets → COACHES → Edit → champ « Live app »**, puis **Save**, puis une **mise en ligne** (`[deploy]`) : une variable modifiée n'agit qu'après.
+
+- **Ton `.env` doit contenir tous les coachs** (le script part de ce qui s'y trouve). Sur un nouvel ordinateur, recopie d'abord la ligne `COACHES=…` actuelle dans `.env`, sinon la nouvelle valeur ne contiendrait que le nouveau coach.
+- **Changer les groupes d'un coach** : relance le script avec le même nom, appuie sur Entrée pour garder son code, choisis les nouveaux groupes.
+- **Changer un code** : relance le script avec le même nom et tape le nouveau code ; ses sessions ouvertes sont fermées.
+- **Retirer un coach** : enlève son entrée de la ligne `COACHES` (dans `.env` et sur Netlify).
+- Un coach sans champ `groepen` voit **tous** les élèves ; avec `groepen`, seulement les élèves dont le `groep` correspond (majuscules et espaces ignorés). Un élève sans `groep` n'est visible que par la coordinatrice. La règle est vérifiée sur le serveur, aussi pour l'export CSV et « Koppeling wissen ».
+- Le compte coach utilise le même écran de connexion que les élèves.
 
 ## L'élève relie son agenda (« Koppel je Smartschool-agenda »)
 Un élève sans lien peut se connecter normalement. Il arrive alors sur un écran qui lui explique quoi faire : Smartschool → Planner → Instellingen → **Planner delen (ICS export)** → copier le lien → le coller dans l'app → « Koppel mijn agenda ».

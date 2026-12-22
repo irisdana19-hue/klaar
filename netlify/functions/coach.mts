@@ -1,7 +1,7 @@
 // GET /api/coach?start=YYYY-MM-DD[&formaat=csv]   (ALLEEN met een coach-jeton)
 import type { Config } from '@netlify/functions';
 import { DAGNAMEN_KORT, dagInBrussel, dagNummer, isoWeek, plusDagen, weekLabel } from '../../shared/datum';
-import { geenToegang, jetonUitVerzoek, verboden, vereisCoach } from './lib/auth';
+import { geenToegang, jetonUitVerzoek, verboden, vereisCoach, zietLeerling } from './lib/auth';
 import { GEEN_CACHE, json, maandagUitVerzoek } from './lib/http';
 import { koppelingVan } from './lib/koppeling';
 import { leesFiche, staatVan } from './lib/link.mjs';
@@ -24,7 +24,8 @@ export default async (req: Request) => {
   if (!maandag) return json({ fout: 'ongeldige-week' }, 400);
   const vandaag = dagInBrussel(nu);
 
-  const lijst = await leerlingen();
+  // Alleen de leerlingen van de groepen van deze coach (de coördinator ziet iedereen).
+  const lijst = (await leerlingen()).filter((l) => zietLeerling(sessie.coach, l));
   const rijen: any[] = new Array(lijst.length);
   let volgende = 0;
   const werker = async () => {
@@ -84,7 +85,7 @@ export default async (req: Request) => {
 
   return json({
     week: { start: maandag, eind: plusDagen(maandag, 6), iso: isoWeek(maandag), label: weekLabel(maandag), vandaag },
-    coach: { voornaam: sessie.coach.voornaam },
+    coach: { voornaam: sessie.coach.voornaam, groepen: sessie.coach.groepen ?? null },
     opgehaald,
     kerncijfers: {
       leerlingen: rijen.length, gepland: som('gepland'), klaar: som('klaar'), teLaat: som('teLaat'), hulp: som('hulp'),
