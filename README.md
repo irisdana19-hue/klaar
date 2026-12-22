@@ -29,7 +29,7 @@ npm run build       # construit le site dans dist/ (comme sur Netlify)
 | `shared/` | Petites fonctions et types communs (sans aucune donnée sensible) |
 | `netlify/functions/` | Serveur (API sous `/api/...`) |
 | `config/tijden.json` | Grille de temps (modifiable sans toucher au code) |
-| `scripts/` | Upload des élèves, création d'un coach, suppression totale |
+| `scripts/` | Upload des élèves, cartes à imprimer, création d'un coach, suppression totale |
 | `tests/` | Tests unitaires (avec un faux agenda inventé) |
 
 ## Les secrets (`.env` en local, variables d'environnement sur Netlify)
@@ -69,6 +69,15 @@ Il faut deux valeurs, à mettre dans ton terminal, pas dans un fichier du projet
 ```bash
 NETLIFY_SITE_ID=… NETLIFY_AUTH_TOKEN=… node scripts/upload-leerlingen.mjs --prod
 ```
+
+### Imprimer les cartes des élèves
+```bash
+node scripts/kaartjes.mjs
+```
+Le script lit `leerlingen.local.json` et crée **sur ton ordinateur** `kaartjes.local.html`, qui s'ouvre dans le navigateur. Il y a une carte par élève : prénom, nom, code, adresse de l'app avec un QR-code, et les étapes pour relier l'agenda. Imprime avec **Cmd + P** (A4, échelle 100 %, sans en-tête ni pied de page) : 8 cartes par feuille, à découper.
+- Seulement quelques élèves (par ex. après un changement de code) : `node scripts/kaartjes.mjs --id=L006,L007`
+- Seulement un groupe : `node scripts/kaartjes.mjs --groep="3e jaar"`
+- Le fichier contient les codes : il n'est jamais envoyé (ni à Netlify, ni sur Git), mais **supprime-le après l'impression** : `rm kaartjes.local.html`
 
 ## Ajouter un coach ou changer son code
 ```bash

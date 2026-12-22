@@ -1,6 +1,7 @@
 # ---- Données confidentielles : ne JAMAIS committer ----
 leerlingen.local.json
 *.local.json
+*.local.html
 .env
 .env.*
 !.env.example
