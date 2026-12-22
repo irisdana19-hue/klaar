@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leesJeton, maakJeton, zietLeerling } from '../netlify/functions/lib/auth';
+import { leesJeton, maakJeton } from '../netlify/functions/lib/auth';
 import { controleerCode, hashCode, isGeldigeCode, naamSleutel } from '../netlify/functions/lib/naam-en-code.mjs';
 
 const GEHEIM = 'test-geheim-'.padEnd(48, 'x');
@@ -68,23 +68,5 @@ describe('jetons', () => {
     expect(leesJeton('abc', nu, GEHEIM)).toBeNull();
     expect(leesJeton('', nu, GEHEIM)).toBeNull();
     expect(leesJeton(j + '.x', nu, GEHEIM)).toBeNull();
-  });
-});
-
-describe('welke leerlingen ziet een coach', () => {
-  const l3 = { groep: '3e jaar' };
-  it('zonder groepen: de coördinator ziet iedereen', () => {
-    expect(zietLeerling({}, l3)).toBe(true);
-    expect(zietLeerling({}, { groep: null })).toBe(true);
-  });
-  it('met groepen: alleen die groepen (hoofdletters en spaties maken niet uit)', () => {
-    expect(zietLeerling({ groepen: ['3E  Jaar '] }, l3)).toBe(true);
-    expect(zietLeerling({ groepen: ['1e jaar'] }, l3)).toBe(false);
-    expect(zietLeerling({ groepen: ['1e jaar', '3e jaar'] }, l3)).toBe(true);
-  });
-  it('een leerling zonder groep of een lege lijst: niet zichtbaar', () => {
-    expect(zietLeerling({ groepen: ['3e jaar'] }, {})).toBe(false);
-    expect(zietLeerling({ groepen: [] }, l3)).toBe(false);
-    expect(zietLeerling({ groepen: 'alles' as any }, l3)).toBe(false); // kapotte waarde: veilig = niets
   });
 });

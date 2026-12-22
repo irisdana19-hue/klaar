@@ -2,7 +2,7 @@
 // Wist de agenda-link van een leerling. Statussen en geschiedenis blijven; de leerling koppelt opnieuw.
 // De link zelf wordt nooit getoond, ook niet aan de coach.
 import type { Config } from '@netlify/functions';
-import { geenToegang, jetonUitVerzoek, verboden, vereisCoach, zietLeerling } from './lib/auth';
+import { geenToegang, jetonUitVerzoek, verboden, vereisCoach } from './lib/auth';
 import { json } from './lib/http';
 import { wisKoppeling } from './lib/link.mjs';
 import { icsCacheStore, koppelStore, leerling } from './lib/stores';
@@ -20,8 +20,7 @@ export default async (req: Request) => {
   }
   if (b?.actie !== 'wissen' || typeof b.leerlingId !== 'string') return json({ fout: 'ongeldig' }, 400);
   const l = await leerling(b.leerlingId);
-  // Een leerling van een andere groep: zelfde antwoord als een onbestaande leerling.
-  if (!l || !zietLeerling(sessie.coach, l)) return json({ fout: 'onbekend' }, 404);
+  if (!l) return json({ fout: 'onbekend' }, 404);
 
   await wisKoppeling(koppelStore(), l.id);
   await icsCacheStore().delete(l.id);

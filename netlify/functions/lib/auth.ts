@@ -62,21 +62,6 @@ export interface Coach {
   codeHash: string;
   /** Optioneel: verhogen = alle sessies van deze coach beëindigen. */
   tv?: number;
-  /**
-   * Groepen die deze coach mag zien (zelfde tekst als "groep" bij de leerlingen).
-   * Ontbreekt dit veld, dan ziet de coach ALLE leerlingen (de coördinator).
-   */
-  groepen?: string[];
-}
-
-const groepSleutel = (s: unknown) => String(s ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('nl');
-
-/** Mag deze coach deze leerling zien? Gecontroleerd op de server, voor elk verzoek. */
-export function zietLeerling(coach: Pick<Coach, 'groepen'>, l: { groep?: string | null }): boolean {
-  if (coach.groepen === undefined) return true;
-  if (!Array.isArray(coach.groepen) || !l.groep) return false;
-  const g = groepSleutel(l.groep);
-  return coach.groepen.some((x) => groepSleutel(x) === g);
 }
 
 export function coaches(): Coach[] {

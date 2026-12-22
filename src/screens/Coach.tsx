@@ -150,13 +150,6 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
   if (!weken.includes(start)) weken.push(start);
   const kc = data?.kerncijfers;
   const bijgewerkt = data?.opgehaald ? `Bijgewerkt ${tijdstipTekst(data.opgehaald, vandaag).replace(/ (\d\d:\d\d)$/, ' om $1')} uit Smartschool` : '';
-  const groepen = data?.coach.groepen;
-  const groepTekst = groepen ? (groepen.length ? `Jouw ${groepen.length === 1 ? 'groep' : 'groepen'}: ${groepen.join(', ')}` : 'Je hebt nog geen groep') : '';
-  const geenLeerlingen = !!data && data.rijen.length === 0 && (
-    <p class="laden" role="status">
-      Er zijn (nog) geen leerlingen in jouw {groepen && groepen.length === 1 ? 'groep' : 'groepen'}. Vraag het aan de coördinator.
-    </p>
-  );
   const status = (fout || !data) && (
     <p class="laden" role="status">
       {fout ?? 'Het overzicht wordt geladen… (dit kan enkele seconden duren)'}
@@ -194,9 +187,7 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
           <div class="breed__titel" style="align-items:flex-end">
             <div style="display:flex;flex-direction:column;gap:6px">
               <h1 style="font-size:36px">Overzicht van de groep</h1>
-              <p style="margin:0;font-size:16px;color:var(--tekst-zacht)">
-                {[groepTekst, bijgewerkt].filter(Boolean).join(' · ') || ' '}
-              </p>
+              <p style="margin:0;font-size:16px;color:var(--tekst-zacht)">{bijgewerkt || ' '}</p>
             </div>
             <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
               <label class="veld" style="font-size:14px">
@@ -218,8 +209,7 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
           </div>
           {status}
           {zonderLink}
-          {geenLeerlingen}
-          {data && kc && data.rijen.length > 0 && (
+          {data && kc && (
             <>
               <section aria-label="Kerncijfers" class="kerncijfers">
                 <div class="kc"><span>Leerlingen</span><strong>{kc.leerlingen}</strong></div>
@@ -332,9 +322,7 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
           <Ico d="volgende" />
         </button>
       </nav>
-      {groepTekst && <p style="margin:0;font-size:15px;font-weight:600;color:var(--marine)">{groepTekst}</p>}
       {bijgewerkt && <p style="margin:0;font-size:15px;color:var(--tekst-zacht)">{bijgewerkt}</p>}
-      {geenLeerlingen}
       {status}
       {zonderLink}
       {kc && (
@@ -345,7 +333,7 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
           <div class="kc kc--hulp"><span>Hulpvragen</span><strong>{kc.hulp}</strong></div>
         </div>
       )}
-      {data && data.rijen.length > 0 && (
+      {data && (
         <>
           <div class="filters" role="group" aria-label="Filter">
             {(
