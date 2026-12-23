@@ -1740,3 +1740,14 @@
 .fiche-blok__kolommen > * {
   min-width: 0;
 }
+.focus-kiezer__groep {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.focus-kiezer__titel {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tekst-zacht);
+}

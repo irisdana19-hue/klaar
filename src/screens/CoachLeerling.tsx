@@ -2,9 +2,19 @@
 import { useEffect, useState } from 'preact/hooks';
 import { DAGNAMEN_KORT, MAANDEN_KORT, dagNummer, maandIndex, plusDagen, weekdag, type Dag } from '../../shared/datum';
 import {
-  bewaarFocus, GeenNetwerk, haalFiche, NietAangemeld, ServerFout,
-  type Cijfers, type Fiche, type FicheItem, type Kleur, type KoppelStaat, type Sessie,
+  bewaarFocus,
+  GeenNetwerk,
+  haalFiche,
+  NietAangemeld,
+  ServerFout,
+  type Cijfers,
+  type Fiche,
+  type FicheItem,
+  type Kleur,
+  type KoppelStaat,
+  type Sessie,
 } from '../api';
+import { VAKKLEUREN } from '../../shared/vakken';
 import { VakChip } from '../components/TaakKaart';
 import { Ico } from '../icons';
 import { navigeer } from '../router';
@@ -58,12 +68,42 @@ function WeekVak({ c, label }: { c: Cijfers & { kleur: Kleur }; label: string })
 function StatusPil({ i }: { i: FicheItem }) {
   const p = 'font-size:14px;padding:3px 10px';
   const uit = [];
-  if (i.teLaat) uit.push(<span class="pil pil--laat" style={p}>Niet klaar op tijd</span>);
-  else if (i.status === 'klaar') uit.push(<span class="pil pil--ok" style={p}>Klaar{i.klaarOp ? ` · ${dagKort(i.klaarOp)}` : ''}</span>);
-  else if (i.status === 'bezig') uit.push(<span class="pil pil--hulp" style={p}>Bezig</span>);
-  else if (i.status === 'todo') uit.push(<span class="pil pil--grijs" style={p}>Te doen</span>);
-  if (i.momenten) uit.push(<span class="pil pil--grijs" style={p}>Studeren: {i.momenten.klaar}/{i.momenten.totaal} klaar</span>);
-  if (i.hulp) uit.push(<span class="pil pil--hulp" style={p}>Hulp gevraagd</span>);
+  if (i.teLaat)
+    uit.push(
+      <span class="pil pil--laat" style={p}>
+        Niet klaar op tijd
+      </span>,
+    );
+  else if (i.status === 'klaar')
+    uit.push(
+      <span class="pil pil--ok" style={p}>
+        Klaar{i.klaarOp ? ` · ${dagKort(i.klaarOp)}` : ''}
+      </span>,
+    );
+  else if (i.status === 'bezig')
+    uit.push(
+      <span class="pil pil--hulp" style={p}>
+        Bezig
+      </span>,
+    );
+  else if (i.status === 'todo')
+    uit.push(
+      <span class="pil pil--grijs" style={p}>
+        Te doen
+      </span>,
+    );
+  if (i.momenten)
+    uit.push(
+      <span class="pil pil--grijs" style={p}>
+        Studeren: {i.momenten.klaar}/{i.momenten.totaal} klaar
+      </span>,
+    );
+  if (i.hulp)
+    uit.push(
+      <span class="pil pil--hulp" style={p}>
+        Hulp gevraagd
+      </span>,
+    );
   return <>{uit}</>;
 }
 
@@ -117,6 +157,15 @@ function VakBlok({ vak, f, start }: { vak: string; f: Fiche; start: Dag }) {
 
 function FocusKiezer({ f, opBewaard, opAnnuleer }: { f: Fiche; opBewaard: (vakken: string[]) => void; opAnnuleer: () => void }) {
   const [keuze, setKeuze] = useState<string[]>(f.focus.gekozen ? f.focus.vakken : []);
+  // Vakken uit haar agenda eerst; daarna altijd de vaste lijst (ook zonder gekoppelde agenda).
+  const uitAgenda = f.vakken;
+  const vast = [...Object.keys(VAKKLEUREN), ...keuze].filter((v, i, a) => !uitAgenda.includes(v) && a.indexOf(v) === i);
+  const groepen: [string, string[]][] = uitAgenda.length
+    ? [
+        [`In de agenda van ${f.leerling.voornaam}`, uitAgenda],
+        ['Andere vakken', vast],
+      ]
+    : [[`${f.leerling.voornaam} heeft nog geen vakken in de agenda (nog niet gekoppeld?). Kies uit de lijst:`, vast]];
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState<string | null>(null);
   const bewaar = async (vakken: string[]) => {
@@ -139,23 +188,28 @@ function FocusKiezer({ f, opBewaard, opAnnuleer }: { f: Fiche; opBewaard: (vakke
       }}
     >
       <fieldset>
-        <legend>Kies samen met {f.leerling.voornaam} maximum 3 vakken</legend>
-        <div class="focus-kiezer__lijst">
-          {f.vakken.map((v) => {
-            const aan = keuze.includes(v);
-            return (
-              <label class={`focus-kiezer__optie${aan ? ' is-aan' : ''}`}>
-                <input
-                  type="checkbox"
-                  checked={aan}
-                  disabled={!aan && keuze.length >= 3}
-                  onChange={() => setKeuze(aan ? keuze.filter((x) => x !== v) : [...keuze, v])}
-                />
-                {v}
-              </label>
-            );
-          })}
-        </div>
+        <legend>Kies maximum 3 vakken (bespreek ze met {f.leerling.voornaam})</legend>
+        {groepen.map(([titel, lijst]) => (
+          <div class="focus-kiezer__groep">
+            {titel && <p class="focus-kiezer__titel">{titel}</p>}
+            <div class="focus-kiezer__lijst">
+              {lijst.map((v) => {
+                const aan = keuze.includes(v);
+                return (
+                  <label class={`focus-kiezer__optie${aan ? ' is-aan' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={aan}
+                      disabled={!aan && keuze.length >= 3}
+                      onChange={() => setKeuze(aan ? keuze.filter((x) => x !== v) : [...keuze, v])}
+                    />
+                    {v}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        ))}
         <p class="fiche__klein" aria-live="polite">
           {keuze.length}/3 gekozen
         </p>
@@ -205,7 +259,7 @@ export function CoachLeerling({ id, sessie, opAfmelden }: { id: string; sessie: 
             ? 'Deze leerling vind je niet in jouw klas.'
             : e instanceof GeenNetwerk
               ? 'Geen internet. Probeer het straks opnieuw.'
-              : 'De fiche kon niet geladen worden.'
+              : 'De fiche kon niet geladen worden.',
         );
       });
     return () => {
@@ -240,7 +294,9 @@ export function CoachLeerling({ id, sessie, opAfmelden }: { id: string; sessie: 
           <span class="fiche__wie">{sessie.voornaam} · Coach</span>
           <button type="button" class="knop-export" onClick={opAfmelden} aria-label="Afmelden">
             <Ico d="afmelden" />
-            <span class="fiche__afmelden" aria-hidden="true">Afmelden</span>
+            <span class="fiche__afmelden" aria-hidden="true">
+              Afmelden
+            </span>
           </button>
         </div>
       </div>
@@ -310,20 +366,35 @@ export function CoachLeerling({ id, sessie, opAfmelden }: { id: string; sessie: 
               opBewaard={(vakken) => {
                 setKiezen(false);
                 // Meteen tonen; de herlaadbeurt brengt de opvolging van de nieuwe vakken.
-                if (vakken.length) setF({ ...f, focus: { vakken, gekozen: true, door: sessie.voornaam, op: new Date().toISOString() } });
+                if (vakken.length)
+                  setF({
+                    ...f,
+                    focus: {
+                      vakken,
+                      gekozen: true,
+                      door: sessie.voornaam,
+                      op: new Date().toISOString(),
+                    },
+                  });
                 setHerlaad((x) => x + 1);
               }}
             />
           ) : (
             <>
               <div class="fiche__chips">
-                {focus.length ? focus.map((v) => <VakChip vak={v} />) : <span class="fiche__leeg">Nog geen vakken in Smartschool.</span>}
+                {focus.length ? (
+                  focus.map((v) => <VakChip vak={v} />)
+                ) : (
+                  <span class="fiche__leeg">Nog geen focusvakken. Klik op « Vakken kiezen ».</span>
+                )}
               </div>
-              <p class="fiche__klein">
-                {f.focus.gekozen
-                  ? `Gekozen${f.focus.door ? ` door ${f.focus.door}` : ''}${f.focus.op ? ` op ${kortDatum(f.focus.op.slice(0, 10))}` : ''}.`
-                  : `Voorstel van de app (vakken met de meeste toetsen, taken en hulpvragen). Kies samen met ${l.voornaam} de vakken waarop jullie werken.`}
-              </p>
+              {focus.length > 0 && (
+                <p class="fiche__klein">
+                  {f.focus.gekozen
+                    ? `Gekozen${f.focus.door ? ` door ${f.focus.door}` : ''}${f.focus.op ? ` op ${kortDatum(f.focus.op.slice(0, 10))}` : ''}.`
+                    : `Voorstel van de app (vakken met de meeste toetsen, taken en hulpvragen). Kies samen met ${l.voornaam} de vakken waarop jullie werken.`}
+                </p>
+              )}
             </>
           )}
         </section>
@@ -333,58 +404,82 @@ export function CoachLeerling({ id, sessie, opAfmelden }: { id: string; sessie: 
           <h2 id="opvolging-titel">Volgt {l.voornaam} de planning?</h2>
           {f.vandaag < start && (
             <p class="melding melding--oranje" style="color:var(--tekst)">
-              De opvolging start op {kortDatum(start)}. Vanaf dan zie je hier per week of {l.voornaam} de taken klaar heeft op de geplande dag.
+              De opvolging start op {kortDatum(start)}. Vanaf dan zie je hier per week of {l.voornaam} de taken klaar heeft op de geplande
+              dag.
             </p>
           )}
-          <div class="fiche-scroll" tabIndex={0} role="region" aria-labelledby="opvolging-titel">
-            <table class="tabel fiche-tabel">
-              <caption class="visueel-verborgen">Opvolging per focusvak, laatste {weken.length} weken</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Vak</th>
-                  {weken.map((w) => (
-                    <th scope="col">{weekKort(w)}</th>
-                  ))}
-                  <th scope="col" class="fiche-tabel__totaal">Volgens planning</th>
-                  <th scope="col">Op tijd klaar</th>
-                  <th scope="col">Niet begonnen</th>
-                  <th scope="col">Hulp</th>
-                </tr>
-              </thead>
-              <tbody>
-                {opvolgVakken.map((v) => {
-                  const o = f.opvolging[v];
-                  if (!o) return null;
-                  return (
-                    <tr>
-                      <th scope="row">
-                        <VakChip vak={v} />
-                      </th>
-                      {o.weken.slice(vanaf).map((w) => (
-                        <td>
-                          <WeekVak c={w} label={`week ${weekKort(w.maandag)}`} />
+          {!opvolgVakken.length && (
+            <p class="fiche__leeg">Kies eerst de focusvakken: dan zie je hier per vak of {l.voornaam} de planning volgt.</p>
+          )}
+          {opvolgVakken.length > 0 && (
+            <div class="fiche-scroll" tabIndex={0} role="region" aria-labelledby="opvolging-titel">
+              <table class="tabel fiche-tabel">
+                <caption class="visueel-verborgen">Opvolging per focusvak, laatste {weken.length} weken</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Vak</th>
+                    {weken.map((w) => (
+                      <th scope="col">{weekKort(w)}</th>
+                    ))}
+                    <th scope="col" class="fiche-tabel__totaal">
+                      Volgens planning
+                    </th>
+                    <th scope="col">Op tijd klaar</th>
+                    <th scope="col">Niet begonnen</th>
+                    <th scope="col">Hulp</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {opvolgVakken.map((v) => {
+                    const o = f.opvolging[v];
+                    if (!o) return null;
+                    return (
+                      <tr>
+                        <th scope="row">
+                          <VakChip vak={v} />
+                        </th>
+                        {o.weken.slice(vanaf).map((w) => (
+                          <td>
+                            <WeekVak c={w} label={`week ${weekKort(w.maandag)}`} />
+                          </td>
+                        ))}
+                        <td class="fiche-tabel__totaal">
+                          <Verhouding goed={o.totaal.volgensPlanning} van={o.totaal.gepland} />
                         </td>
-                      ))}
-                      <td class="fiche-tabel__totaal">
-                        <Verhouding goed={o.totaal.volgensPlanning} van={o.totaal.gepland} />
-                      </td>
-                      <td>
-                        <Verhouding goed={o.totaal.opTijd} van={o.totaal.deadlineVoorbij} />
-                      </td>
-                      <td>{o.totaal.nietBegonnen ? <span class="pil pil--laat">{o.totaal.nietBegonnen}</span> : <span class="niets">0</span>}</td>
-                      <td>{o.totaal.hulp ? <span class="pil pil--hulp">{o.totaal.hulp}</span> : <span class="niets">0</span>}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <div class="legende">
-            <span><span class="stip-cel stip-cel--groen">3/3</span> klaar op de geplande dag (80 % of meer)</span>
-            <span><span class="stip-cel stip-cel--oranje">2/3</span> 50–79 %</span>
-            <span><span class="stip-cel stip-cel--rood">1/3</span> minder dan 50 %</span>
-            <span><span class="stip-cel stip-cel--grijs">—</span> niets te meten</span>
-          </div>
+                        <td>
+                          <Verhouding goed={o.totaal.opTijd} van={o.totaal.deadlineVoorbij} />
+                        </td>
+                        <td>
+                          {o.totaal.nietBegonnen ? (
+                            <span class="pil pil--laat">{o.totaal.nietBegonnen}</span>
+                          ) : (
+                            <span class="niets">0</span>
+                          )}
+                        </td>
+                        <td>{o.totaal.hulp ? <span class="pil pil--hulp">{o.totaal.hulp}</span> : <span class="niets">0</span>}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {opvolgVakken.length > 0 && (
+            <div class="legende">
+              <span>
+                <span class="stip-cel stip-cel--groen">3/3</span> klaar op de geplande dag (80 % of meer)
+              </span>
+              <span>
+                <span class="stip-cel stip-cel--oranje">2/3</span> 50–79 %
+              </span>
+              <span>
+                <span class="stip-cel stip-cel--rood">1/3</span> minder dan 50 %
+              </span>
+              <span>
+                <span class="stip-cel stip-cel--grijs">—</span> niets te meten
+              </span>
+            </div>
+          )}
           <p class="fiche__klein">
             Een leerling die vergeet op « Klaar » te tikken, lijkt achter te lopen. Zie de cijfers als een signaal en bespreek ze samen.
           </p>
@@ -393,6 +488,12 @@ export function CoachLeerling({ id, sessie, opAfmelden }: { id: string; sessie: 
         {/* ---------- Opdrachten per focusvak ---------- */}
         <section class="fiche-kaart" aria-labelledby="opdrachten-titel">
           <h2 id="opdrachten-titel">Opdrachten en toetsen</h2>
+          {!focus.length && !anderen.length && (
+            <p class="fiche__leeg">
+              Er staan nog geen opdrachten of toetsen in de Smartschool-agenda van {l.voornaam}
+              {l.koppeling === 'gekoppeld' ? ' (van vandaag tot de komende weken).' : ': de agenda is nog niet gekoppeld.'}
+            </p>
+          )}
           {focus.map((v) => (
             <VakBlok vak={v} f={f} start={start} />
           ))}
@@ -412,7 +513,9 @@ export function CoachLeerling({ id, sessie, opAfmelden }: { id: string; sessie: 
           {semVakken.length ? (
             <>
               <p class="fiche__klein">
-                Uit Smartschool{sem.vanaf ? `, vanaf ${kortDatum(sem.vanaf)}` : ''}: wat {l.voornaam} kreeg per vak. Vinkjes zijn er voor deze periode niet.
+                Uit Smartschool
+                {sem.vanaf ? `, vanaf ${kortDatum(sem.vanaf)}` : ''}: wat {l.voornaam} kreeg per vak. Vinkjes zijn er voor deze periode
+                niet.
               </p>
               <ul class="semester">
                 {semVakken.map((s) => {
@@ -445,7 +548,10 @@ export function CoachLeerling({ id, sessie, opAfmelden }: { id: string; sessie: 
               </ul>
             </>
           ) : (
-            <p class="fiche__leeg">Smartschool stuurde geen opdrachten van semester 1 mee.</p>
+            <p class="fiche__leeg">
+              Smartschool stuurde geen opdrachten van semester 1 mee (sommige agenda's tonen alleen wat nog komt). Vanaf nu bewaart de app
+              alles, zodat de geschiedenis wel opgebouwd wordt.
+            </p>
           )}
         </section>
       </main>
