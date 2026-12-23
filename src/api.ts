@@ -312,6 +312,28 @@ export async function bewaarFocus(leerlingId: string, vakken: string[]): Promise
   await verzoek('/api/coach/focus', { method: 'POST', body: JSON.stringify({ leerlingId, vakken }) });
 }
 
+// ---------- Per vak (coach) ----------
+
+export interface PerVakOpdracht {
+  datum: Dag;
+  type: FicheItem['type'];
+  titel: string;
+  beschrijving: string;
+  leerlingen: { id: string; naam: string; focus: boolean; status: Status | null; hulp: boolean; momenten: { klaar: number; totaal: number } | null }[];
+}
+export interface PerVakAntwoord {
+  vandaag: Dag;
+  tot: Dag;
+  coach: { voornaam: string; groepen: string[] | null };
+  leerlingen: number;
+  zonderAgenda: number;
+  groepen: { vak: string; focusLeerlingen: number; opdrachten: PerVakOpdracht[] }[];
+}
+
+export async function haalPerVak(): Promise<PerVakAntwoord> {
+  return (await verzoek('/api/coach/vakken')).json();
+}
+
 /** CSV downloaden (met het jeton, dus via fetch en niet via een gewone link). */
 export async function downloadCsv(start: Dag, iso: string) {
   const blob = await (await verzoek(`/api/coach?start=${start}&formaat=csv`)).blob();

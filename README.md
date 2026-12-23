@@ -125,6 +125,8 @@ Dans la vue du groupe, clique sur le nom d'un élève. La fiche montre :
 - **Opdrachten en toetsen** par matière : « binnenkort » (3 semaines) et « gehad » depuis le début du suivi, avec l'explication du professeur, le statut, le jour où c'est passé à Klaar et les demandes d'aide. Les autres matières sont repliées.
 - **Samenvatting semester 1** : par matière, ce que l'élève a reçu de Smartschool du 1er septembre au 31 décembre (pas de coches pour cette période).
 
+**« Per vak »** (bouton dans la vue du groupe) : pour la klas du coach, tout ce qui arrive dans les 3 prochaines semaines, par matière. Une même toets chez plusieurs élèves n'apparaît qu'une fois, avec la liste des élèves, qui étudie déjà et qui a demandé de l'aide. Filtre « Focusvakken » (par défaut) ou « Alle vakken ». Utile pour préparer du matériel.
+
 Le suivi (coches) compte à partir du **1er janvier** (semestre 2). Un coach ne voit que les fiches de sa klas ; le serveur le vérifie.
 
 ## Changer la grille de temps
@@ -151,6 +153,7 @@ Les séances ont un identifiant stable : UID Smartschool + `#numéro`. Si tu cha
 | `POST /api/coach/koppeling` | coach uniquement | Efface le lien agenda d'un élève |
 | `GET /api/coach/leerling?id=…` | coach uniquement | Fiche d'un élève (focusvakken, suivi, devoirs par matière, semestre 1) |
 | `POST /api/coach/focus` | coach uniquement | Enregistre les focusvakken d'un élève (max. 3) |
+| `GET /api/coach/vakken` | coach uniquement | « Per vak » : ce qui arrive dans les 3 semaines, par matière, avec les élèves |
 
 **Stockage (Netlify Blobs, privé) :**
 | Store | Clé | Contenu |

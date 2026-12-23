@@ -252,6 +252,18 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
                   ))}
                 </select>
               </label>
+              <a
+                href="/coach/vakken"
+                class="knop-export knop-export--link"
+                style="min-height:48px;font-size:16px;padding:0 20px"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                  e.preventDefault();
+                  navigeer('/coach/vakken');
+                }}
+              >
+                Per vak
+              </a>
               <button type="button" class="knop-klein" onClick={exporteer} disabled={!data || export_}>
                 <Ico d="download" />
                 Exporteren (CSV)
@@ -361,6 +373,17 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
           <span class="merk__sub">Coach</span>
         </div>
         <div style="display:flex;gap:8px">
+          <a
+            href="/coach/vakken"
+            class="knop-export knop-export--link"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              navigeer('/coach/vakken');
+            }}
+          >
+            Per vak
+          </a>
           <button type="button" class="knop-export" onClick={exporteer} disabled={!data || export_}>
             <Ico d="download" />
             Export
