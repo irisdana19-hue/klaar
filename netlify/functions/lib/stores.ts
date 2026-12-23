@@ -18,10 +18,13 @@ export const koppelStore = () => getStore({ name: 'koppelingen', consistency: 's
 /** Alle opdrachten die ooit gezien werden, per leerling (de geschiedenis voor de coach). */
 export const archiefStore = () => getStore({ name: 'archief', consistency: 'strong' });
 
-/** Wat de begeleiders bijhouden per leerling: focusvakken (sleutel focus/<id>). */
+/** Wat de begeleiders bijhouden per leerling: focusvakken (focus/<id>) en notities (notities/<id>). */
 export const begeleidingStore = () => getStore({ name: 'begeleiding', consistency: 'strong' });
 
-export const ALLE_STORES = ['config', 'koppelingen', 'ics-cache', 'status', 'snapshots', 'ratelimit', 'archief', 'begeleiding'] as const;
+/** Punten van toetsen en rapportpunten, per leerling. */
+export const puntenStore = () => getStore({ name: 'punten', consistency: 'strong' });
+
+export const ALLE_STORES = ['config', 'koppelingen', 'ics-cache', 'status', 'snapshots', 'ratelimit', 'archief', 'begeleiding', 'punten'] as const;
 
 export interface Leerling {
   id: string;

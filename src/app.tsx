@@ -6,6 +6,7 @@ import { CoachLeerling } from './screens/CoachLeerling';
 import { CoachVakken } from './screens/CoachVakken';
 import { Koppel } from './screens/Koppel';
 import { Login } from './screens/Login';
+import { MijnPunten } from './screens/MijnPunten';
 import { Week } from './screens/Week';
 
 type KoppelModus = 'nieuw' | 'vervangen' | null;
@@ -15,12 +16,14 @@ export function App() {
   const [sessie, setSessie] = useState<Sessie | null>(() => leesSessie());
   const [koppelModus, setKoppelModus] = useState<KoppelModus>(() => (leesSessie()?.koppeling === 'ontbreekt' ? 'nieuw' : null));
   const [melding, setMelding] = useState<string | null>(null);
+  const [punten, setPunten] = useState(false);
 
   const afmelden = useCallback(() => {
     wisSessie();
     setSessie(null);
     setKoppelModus(null);
     setMelding(null);
+    setPunten(false);
     navigeer('/');
   }, []);
 
@@ -78,9 +81,14 @@ export function App() {
       />
     );
   }
+  if (punten) return <MijnPunten opTerug={() => setPunten(false)} opAfmelden={afmelden} />;
   return (
     <Week
       sessie={sessie}
+      opPunten={() => {
+        setMelding(null);
+        setPunten(true);
+      }}
       opAfmelden={afmelden}
       melding={melding}
       opMeldingWeg={() => setMelding(null)}

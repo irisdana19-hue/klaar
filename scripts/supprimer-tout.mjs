@@ -19,7 +19,7 @@ if (inconnus.length) {
   process.exit(1);
 }
 
-const cibles = STORES.filter((s) => !(garderEleves && (s === 'config' || s === 'koppelingen' || s === 'begeleiding')));
+const cibles = STORES.filter((s) => !(garderEleves && (s === 'config' || s === 'koppelingen' || s === 'begeleiding' || s === 'punten')));
 
 let connexion;
 try {

@@ -19,6 +19,7 @@ export function Week({
   melding,
   opMeldingWeg,
   opKoppelen,
+  opPunten,
 }: {
   sessie: Sessie;
   opAfmelden: () => void;
@@ -27,6 +28,8 @@ export function Week({
   opMeldingWeg?: () => void;
   /** nieuw = er is geen link (meer); vervangen = de leerling kiest zelf een nieuwe link. */
   opKoppelen: (modus: 'nieuw' | 'vervangen') => void;
+  /** Opent "Mijn punten". */
+  opPunten: () => void;
 }) {
   const [start, setStart] = useState<Dag>(() => maandagVan(dagInBrussel(new Date())));
   const [data, setData] = useState<WeekAntwoord | null>(() => bewaardeWeek(maandagVan(dagInBrussel(new Date()))));
@@ -108,6 +111,10 @@ export function Week({
       </button>
       {menu && (
         <div class="menu" role="menu">
+          <button type="button" role="menuitem" onClick={opPunten}>
+            <Ico d="ster" />
+            Mijn punten
+          </button>
           <button type="button" role="menuitem" onClick={() => opKoppelen('vervangen')}>
             <Ico d="link" />
             Mijn agenda-link vervangen
@@ -182,6 +189,19 @@ export function Week({
       <button type="button" class="knop-rand" onClick={() => laad(start)}>
         <Ico d="opnieuw" />
         Opnieuw proberen
+      </button>
+    </div>
+  );
+
+  const n = data?.puntenOpen ?? 0;
+  const puntVraag = n > 0 && (
+    <div class="melding melding--blauw" role="status">
+      <Ico d="ster" size={26} />
+      <span class="tekst" style="flex:1">
+        <strong>{n === 1 ? 'Je had een toets.' : `Je had ${n} toetsen.`} Heb je je punt al?</strong>
+      </span>
+      <button type="button" class="knop-rand knop-rand--blauw" onClick={opPunten}>
+        Punt invullen
       </button>
     </div>
   );
@@ -321,6 +341,7 @@ export function Week({
           {kapot}
           {offline}
           {druk}
+          {puntVraag}
           {laadTekst}
           {vakantie}
           {leeg}
@@ -398,6 +419,7 @@ export function Week({
         {kapot}
         {offline}
         {druk}
+        {puntVraag}
         {laadTekst}
         {vakantie}
         {taken.length > 0 && (

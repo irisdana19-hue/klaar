@@ -6,6 +6,7 @@ import { cijfersVan, kleurVan, opvolgingStart } from './lib/fiche';
 import { GEEN_CACHE, json, maandagUitVerzoek, nuVanServer } from './lib/http';
 import { koppelingVan } from './lib/koppeling';
 import { leesFiche, staatVan } from './lib/link.mjs';
+import { laagPunt, leesPunten } from './lib/punten';
 import { koppelStore, leerlingen, leesFocus } from './lib/stores';
 import { aandachtVolgorde, coachCijfers, leesStatus, takenVanWeek } from './lib/week';
 
@@ -35,8 +36,8 @@ export default async (req: Request) => {
       const l = lijst[i];
       const naam = `${l.voornaam} ${l.achternaam}`;
       const initialen = (l.voornaam[0] + (l.achternaam.split(/\s+/).pop()?.[0] ?? '')).toUpperCase();
-      const focus = await leesFocus(l.id).catch(() => null);
-      const basis = { id: l.id, naam, initialen, groep: l.groep ?? null, klas: l.klas ?? null, focus: (focus?.vakken ?? []).map((vak) => ({ vak, kleur: 'grijs' })) };
+      const [focus, punten] = await Promise.all([leesFocus(l.id).catch(() => null), leesPunten(l.id).catch(() => null)]);
+      const basis = { id: l.id, naam, initialen, groep: l.groep ?? null, klas: l.klas ?? null, focus: (focus?.vakken ?? []).map((vak) => ({ vak, kleur: 'grijs' })), laagPunt: laagPunt(punten, vandaag) };
       const leeg = { dagen: [], totaal: { gepland: 0, klaar: 0, teLaat: 0, hulp: 0 }, bron: 'geen', opgehaald: null };
       let k: Awaited<ReturnType<typeof koppelingVan>> = null;
       try {

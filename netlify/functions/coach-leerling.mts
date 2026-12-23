@@ -11,6 +11,7 @@ import {
   type FicheItem,
 } from './lib/fiche';
 import { json, nuVanServer } from './lib/http';
+import { leesNotities, leesPunten, perVak as puntenPerVak, PERIODES, voorbijeToetsen } from './lib/punten';
 import { koppelingVan } from './lib/koppeling';
 import { leesFiche, staatVan } from './lib/link.mjs';
 import { echtType, plan } from './lib/planner';
@@ -37,7 +38,7 @@ export default async (req: Request) => {
   } catch {
     // Geen agenda (nog niet gekoppeld, of Smartschool onbereikbaar zonder kopie): het archief kan nog iets tonen.
   }
-  const [archief, focus] = await Promise.all([leesArchief(l.id), leesFocus(l.id)]);
+  const [archief, focus, punten, notities] = await Promise.all([leesArchief(l.id), leesFocus(l.id), leesPunten(l.id), leesNotities(l.id)]);
   const evaluaties = agenda?.item.agenda.evaluaties ?? [];
   const opdrachten = samenvoegen(archief, agenda?.item.agenda.opdrachten ?? []).filter((o) => o.datum >= schooljaarStart(vandaag));
   const gepland = plan(opdrachten, { tijden, evaluaties, eersteGezien: agenda?.item.gezien });
@@ -104,6 +105,21 @@ export default async (req: Request) => {
     opvolging: opvolgingPerVak(kaarten, status, vandaag, alleVakken),
     perVak: Object.fromEntries(perVak),
     semester1: semesterSamenvatting(opdrachten, vandaag, (o) => echtType(o, evaluaties)),
+    punten: {
+      // Voorbije toetsen en taken van dit schooljaar, met hun punt (als dat er is).
+      toetsen: (() => {
+        const lijst = voorbijeToetsen(opdrachten, evaluaties, vandaag, schooljaarStart(vandaag)).map((t) => ({ ...t, punt: punten.toetsen[t.uid] ?? null }));
+        const gekend = new Set(lijst.map((t) => t.uid));
+        // Punten van opdrachten die niet meer in de agenda staan, blijven zichtbaar.
+        for (const [uid, p] of Object.entries(punten.toetsen)) {
+          if (!gekend.has(uid)) lijst.push({ uid, vak: p.vak, titel: p.titel, datum: p.datum, type: p.type, punt: p });
+        }
+        return lijst.sort((a, b) => b.datum.localeCompare(a.datum));
+      })(),
+      perVak: puntenPerVak(punten),
+      rapport: Object.values(punten.rapport).sort((a, b) => a.vak.localeCompare(b.vak, 'nl') || PERIODES.indexOf(a.periode) - PERIODES.indexOf(b.periode)),
+    },
+    notities: [...notities].reverse().map((n) => ({ id: n.id, tekst: n.tekst, wie: n.wie, op: n.op, eigen: n.door === sessie.jeton.sub })),
   });
 };
 

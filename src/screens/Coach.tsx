@@ -31,11 +31,17 @@ function NaamLink({ r, stijl }: { r: CoachRij; stijl?: string }) {
   );
 }
 
-/** Focusvakken met hun kleur voor deze week. */
+/** Focusvakken met hun kleur voor deze week (en een laag punt van de laatste 30 dagen). */
 function FocusStippen({ r }: { r: CoachRij }) {
-  if (!r.focus?.length) return <span class="focus-stippen__geen">Nog geen focusvakken</span>;
+  const laag = r.laagPunt && (
+    <span class="pil pil--laat" style="font-size:13px">
+      Laag punt: {r.laagPunt.vak} {r.laagPunt.tekst.replace('.', ',')}
+    </span>
+  );
+  if (!r.focus?.length) return <span class="focus-stippen"><span class="focus-stippen__geen">Nog geen focusvakken</span>{laag}</span>;
   return (
     <span class="focus-stippen">
+      {laag}
       {r.focus.map((f) => (
         <span class={`focus-stip focus-stip--${f.kleur}`}>
           {f.vak}

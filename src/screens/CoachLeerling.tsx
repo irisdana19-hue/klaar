@@ -16,6 +16,7 @@ import {
 } from '../api';
 import { VAKKLEUREN } from '../../shared/vakken';
 import { VakChip } from '../components/TaakKaart';
+import { NotitiesKaart, PuntenKaart, RapportKaart } from './CoachPunten';
 import { Ico } from '../icons';
 import { navigeer } from '../router';
 import { TYPE_LABEL, bijlesTekst, kortDatum, tijdstipTekst } from '../tekst';
@@ -399,6 +400,8 @@ export function CoachLeerling({ id, sessie, opAfmelden }: { id: string; sessie: 
           )}
         </section>
 
+        <NotitiesKaart f={f} opNieuw={() => setHerlaad((x) => x + 1)} />
+
         {/* ---------- Opvolging ---------- */}
         <section class="fiche-kaart" aria-labelledby="opvolging-titel">
           <h2 id="opvolging-titel">Volgt {l.voornaam} de planning?</h2>
@@ -484,6 +487,9 @@ export function CoachLeerling({ id, sessie, opAfmelden }: { id: string; sessie: 
             Een leerling die vergeet op « Klaar » te tikken, lijkt achter te lopen. Zie de cijfers als een signaal en bespreek ze samen.
           </p>
         </section>
+
+        <PuntenKaart f={f} focus={focus} opNieuw={() => setHerlaad((x) => x + 1)} />
+        <RapportKaart f={f} focus={focus} opNieuw={() => setHerlaad((x) => x + 1)} />
 
         {/* ---------- Opdrachten per focusvak ---------- */}
         <section class="fiche-kaart" aria-labelledby="opdrachten-titel">

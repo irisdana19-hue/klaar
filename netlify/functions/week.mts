@@ -1,7 +1,9 @@
 // GET /api/week?start=YYYY-MM-DD  (jeton van een leerling)
 // Geeft enkel wat het scherm toont: geen leerkrachten, geen klassen, geen links.
 import type { Config } from '@netlify/functions';
-import { dagInBrussel, isoWeek, maandagVan, plusDagen, weekLabel } from '../../shared/datum';
+import type { Agenda } from './lib/ics-parser';
+import { leesPunten, openToetsen, voorbijeToetsen } from './lib/punten';
+import { dagInBrussel, isoWeek, maandagVan, plusDagen, weekLabel, type Dag } from '../../shared/datum';
 import { geenToegang, vereisLeerling } from './lib/auth';
 import { json, maandagUitVerzoek } from './lib/http';
 import { koppelingVan } from './lib/koppeling';
@@ -10,6 +12,12 @@ import { GeenAgenda } from './lib/smartschool';
 import { koppelStore } from './lib/stores';
 import { tijden } from './lib/tijden';
 import { bijlesInfo, dagOverzicht, eersteBijlesNa, isToetsItem, leesStatus, takenVanWeek, vakantieInWeek } from './lib/week';
+
+async function puntenOpen(id: string, agenda: Agenda | null, vandaag: Dag): Promise<number> {
+  if (!agenda) return 0;
+  const doc = await leesPunten(id);
+  return openToetsen(voorbijeToetsen(agenda.opdrachten, agenda.evaluaties, vandaag, plusDagen(vandaag, -21)), doc, vandaag, 21).length;
+}
 
 export default async (req: Request) => {
   if (req.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
@@ -61,6 +69,8 @@ export default async (req: Request) => {
     },
     examenperiode: examen,
     druk: toetsen >= tijden.drukkeWeekVanaf ? { toetsen } : null,
+    // Toetsen van de laatste 3 weken zonder punt: de app vraagt ernaar.
+    puntenOpen: await puntenOpen(l.id, agenda, dagInBrussel(nu)).catch(() => 0),
   });
 };
 

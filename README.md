@@ -123,7 +123,12 @@ Dans la vue du groupe, clique sur le nom d'un élève. La fiche montre :
 - **Focusvakken** : le begeleider choisit avec l'élève **3 matières maximum** (« Vakken kiezen »). Tant que rien n'est choisi, l'app propose les matières avec le plus de toetsen, taken et demandes d'aide. Dans la vue du groupe, chaque focusvak a une pastille de couleur pour la semaine choisie.
 - **Volgt … de planning?** par focusvak et par semaine (6 dernières semaines) : « volgens planning » = Klaar le jour prévu ou avant ; « op tijd klaar » = Klaar avant la deadline ; « niet begonnen » = deadline passée et toujours « Te doen » ; « hulp ». Vert ≥ 80 %, orange 50–79 %, rouge < 50 %, gris = rien à mesurer. La toets elle-même ne compte pas (elle a lieu à l'école).
 - **Opdrachten en toetsen** par matière : « binnenkort » (3 semaines) et « gehad » depuis le début du suivi, avec l'explication du professeur, le statut, le jour où c'est passé à Klaar et les demandes d'aide. Les autres matières sont repliées.
+- **Notities** : notes des begeleiders. Tous les begeleiders qui voient l'élève les lisent ; l'élève ne les voit **jamais**. Chacun peut effacer ses propres notes.
+- **Punten** : les points des toetsen et taken passées, par matière, avec la moyenne en %, une flèche (mieux / moins bien que les points d'avant) et qui a rempli le point (l'élève ou un begeleider). Le bouton « Punt invullen » sert par exemple pendant la begeleiding, avec l'app Smartschool de l'élève.
+- **Rapport** : le % par matière pour les rapports Kerst, Pasen et Juni, rempli par un begeleider.
 - **Samenvatting semester 1** : par matière, ce que l'élève a reçu de Smartschool du 1er septembre au 31 décembre (pas de coches pour cette période).
+
+**Points (élève)** : dans « Mijn week », après une toets, un message « Heb je je punt al? » apparaît (3 semaines). L'élève remplit son point (ex. 14,5 / 20) ou tape « Geen punt ». Menu (rond avec les initiales) → « Mijn punten » : tous ses points, la moyenne par matière et son rapport. Dans la vue du groupe, un élève avec un point sous 50 % (30 derniers jours) a le signal « Laag punt ». Les points ne viennent jamais de Smartschool automatiquement : impossible avec le lien d'agenda. Pense à informer les parents que la vzw garde ces points pour la begeleiding.
 
 **« Per vak »** (bouton dans la vue du groupe) : pour la klas du coach, tout ce qui arrive dans les 3 prochaines semaines, par matière. Une même toets chez plusieurs élèves n'apparaît qu'une fois, avec la liste des élèves, qui étudie déjà et qui a demandé de l'aide. Filtre « Focusvakken » (par défaut) ou « Alle vakken ». Utile pour préparer du matériel.
 
@@ -154,6 +159,9 @@ Les séances ont un identifiant stable : UID Smartschool + `#numéro`. Si tu cha
 | `GET /api/coach/leerling?id=…` | coach uniquement | Fiche d'un élève (focusvakken, suivi, devoirs par matière, semestre 1) |
 | `POST /api/coach/focus` | coach uniquement | Enregistre les focusvakken d'un élève (max. 3) |
 | `GET /api/coach/vakken` | coach uniquement | « Per vak » : ce qui arrive dans les 3 semaines, par matière, avec les élèves |
+| `POST /api/coach/punt` | coach uniquement | Point d'une toets ou point de rapport (élèves de sa klas) |
+| `POST /api/coach/notitie` | coach uniquement | Ajouter ou effacer une note |
+| `GET/POST /api/punten` | élève | Ses propres points : lire, remplir, effacer, « geen punt » |
 
 **Stockage (Netlify Blobs, privé) :**
 | Store | Clé | Contenu |
@@ -165,7 +173,8 @@ Les séances ont un identifiant stable : UID Smartschool + `#numéro`. Si tu cha
 | `snapshots` | `<id élève>/<semaine ISO>` | Copie figée des tâches de la semaine : l'historique reste lisible même si Smartschool change |
 | `ratelimit` | hash du nom | Essais de connexion ratés |
 | `archief` | `<id élève>` | Toutes les tâches vues dans Smartschool (≈ 400 jours) : l'historique reste même quand Smartschool ne les envoie plus |
-| `begeleiding` | `focus/<id élève>` | Focusvakken choisis par un begeleider (qui, quand) |
+| `begeleiding` | `focus/<id élève>`, `notities/<id élève>` | Focusvakken choisis par un begeleider (qui, quand) ; notes des begeleiders |
+| `punten` | `<id élève>` | Points des toetsen (qui les a remplis), « geen punt », points de rapport |
 
 - L'agenda est relu au plus une fois par heure par élève. Si Smartschool ne répond pas, l'app montre la dernière copie avec son heure (« Smartschool doet even niet mee »).
 - Une coche faite hors ligne et envoyée plus tard n'écrase jamais une coche plus récente.
@@ -219,7 +228,7 @@ L'élève reste connecté 90 jours sur ce téléphone. « Afmelden » (menu avec
 
 Pour **une nouvelle année**, reprends simplement « Ajouter ou modifier des élèves » avec la nouvelle liste.
 
-Variante : `--garder-eleves` efface les coches, l'historique et les caches mais garde la liste des élèves, leurs liens agenda et leurs focusvakken (utile pour repartir à zéro en cours d'année). Sans `--prod`, le script agit sur les données locales de `netlify dev`.
+Variante : `--garder-eleves` efface les coches, l'historique et les caches mais garde la liste des élèves, leurs liens agenda et leurs focusvakken, notes et points (utile pour repartir à zéro en cours d'année). Sans `--prod`, le script agit sur les données locales de `netlify dev`.
 
 ## Pas encore dans cette version
 Temps réellement passé, tâches ajoutées à la main, notes des begeleiders (phase 4), messages avec l'élève, page parents. Le modèle de données leur laisse de la place (par exemple `minutenBesteed` dans un statut), mais rien n'est affiché.

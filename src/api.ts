@@ -104,6 +104,8 @@ export interface WeekAntwoord {
   vakantie: (Periode & { heleWeek: boolean; terugNaarBijles: { datum: Dag; tijd: string | null } | null }) | null;
   examenperiode: Periode | null;
   druk: { toetsen: number } | null;
+  /** Toetsen van de laatste 3 weken zonder punt. */
+  puntenOpen?: number;
 }
 
 const weekSleutel = (start: Dag) => `mijn-taken:week:${start}`;
@@ -227,6 +229,8 @@ export interface CoachRij {
   klas: string | null;
   /** Focusvakken met hun kleur voor deze week (leeg = nog niet gekozen). */
   focus: { vak: string; kleur: Kleur; hulp?: number }[];
+  /** Laatste punt onder 50 % van de laatste 30 dagen. */
+  laagPunt: { vak: string; tekst: string } | null;
   dagen: CoachDag[];
   totaal: { gepland: number; klaar: number; teLaat: number; hulp: number };
   bron: string;
@@ -301,10 +305,91 @@ export interface Fiche {
   opvolging: Record<string, { weken: (Cijfers & { maandag: Dag; kleur: Kleur })[]; totaal: Cijfers & { kleur: Kleur } }>;
   perVak: Record<string, { binnenkort: FicheItem[]; gehad: FicheItem[] }>;
   semester1: { van: Dag; tot: Dag; vanaf: Dag | null; vakken: SemesterVak[] };
+  punten: {
+    toetsen: (PuntToets & { punt: PuntInfo | null })[];
+    perVak: Record<string, { procent: number; aantal: number; trend: Trend }>;
+    rapport: RapportPunt[];
+  };
+  notities: Notitie[];
+}
+
+export interface PuntInfo {
+  punt: number;
+  max: number;
+  door: 'leerling' | 'coach';
+  wie: string | null;
+  op: string;
+  vak: string;
+  titel: string;
+  datum: Dag;
+  type: FicheItem['type'];
+}
+export type RapportPeriode = 'kerst' | 'pasen' | 'juni';
+export interface RapportPunt {
+  vak: string;
+  periode: RapportPeriode;
+  procent: number;
+  wie: string;
+  op: string;
+}
+export type Trend = 'beter' | 'slechter' | 'gelijk' | null;
+export interface PuntToets {
+  uid: string;
+  vak: string;
+  titel: string;
+  datum: Dag;
+  type: FicheItem['type'];
+}
+export interface Notitie {
+  id: string;
+  tekst: string;
+  wie: string;
+  op: string;
+  eigen: boolean;
 }
 
 export async function haalFiche(id: string): Promise<Fiche> {
   return (await verzoek(`/api/coach/leerling?id=${encodeURIComponent(id)}`)).json();
+}
+
+/** Punt van een toets invullen (null = wissen), door een begeleider. */
+export async function bewaarCoachPunt(leerlingId: string, uid: string, p: { punt: number; max: number } | null): Promise<void> {
+  await verzoek('/api/coach/punt', { method: 'POST', body: JSON.stringify({ leerlingId, soort: 'toets', uid, ...(p ?? { wis: true }) }) });
+}
+
+/** Rapportpunt (procent; null = wissen). */
+export async function bewaarRapport(leerlingId: string, periode: RapportPeriode, vak: string, procent: number | null): Promise<void> {
+  await verzoek('/api/coach/punt', {
+    method: 'POST',
+    body: JSON.stringify({ leerlingId, soort: 'rapport', periode, vak, ...(procent === null ? { wis: true } : { procent }) }),
+  });
+}
+
+export async function bewaarNotitie(leerlingId: string, tekst: string): Promise<void> {
+  await verzoek('/api/coach/notitie', { method: 'POST', body: JSON.stringify({ leerlingId, tekst }) });
+}
+
+export async function wisNotitie(leerlingId: string, id: string): Promise<void> {
+  await verzoek('/api/coach/notitie', { method: 'POST', body: JSON.stringify({ leerlingId, wis: id }) });
+}
+
+// ---------- Mijn punten (leerling) ----------
+
+export interface MijnPunten {
+  vandaag: Dag;
+  open: PuntToets[];
+  punten: (PuntInfo & { uid: string })[];
+  perVak: Record<string, { procent: number; aantal: number; trend: Trend }>;
+  rapport: RapportPunt[];
+}
+
+export async function haalMijnPunten(): Promise<MijnPunten> {
+  return (await verzoek('/api/punten')).json();
+}
+
+/** Eigen punt: invullen, wissen (wis) of "er is geen punt" (geenPunt). */
+export async function bewaarMijnPunt(uid: string, actie: { punt: number; max: number } | { wis: true } | { geenPunt: true }): Promise<void> {
+  await verzoek('/api/punten', { method: 'POST', body: JSON.stringify({ uid, ...actie }) });
 }
 
 /** Focusvakken bewaren (max. 3; leeg = terug naar het voorstel). */
