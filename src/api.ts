@@ -217,11 +217,16 @@ export interface CoachDag {
   teLaat: number;
   hulp: number;
 }
+export type Kleur = 'groen' | 'oranje' | 'rood' | 'grijs';
+
 export interface CoachRij {
   id: string;
   naam: string;
   initialen: string;
   groep: string | null;
+  klas: string | null;
+  /** Focusvakken met hun kleur voor deze week (leeg = nog niet gekozen). */
+  focus: { vak: string; kleur: Kleur; hulp?: number }[];
   dagen: CoachDag[];
   totaal: { gepland: number; klaar: number; teLaat: number; hulp: number };
   bron: string;
@@ -245,6 +250,66 @@ export async function haalCoach(start: Dag): Promise<CoachAntwoord> {
 /** Wist de agenda-link van een leerling (alleen coach). */
 export async function wisKoppelingVan(leerlingId: string): Promise<void> {
   await verzoek('/api/coach/koppeling', { method: 'POST', body: JSON.stringify({ leerlingId, actie: 'wissen' }) });
+}
+
+// ---------- Leerlingfiche (coach) ----------
+
+export interface Cijfers {
+  gepland: number;
+  volgensPlanning: number;
+  deadlineVoorbij: number;
+  opTijd: number;
+  nietBegonnen: number;
+  hulp: number;
+}
+export interface FicheItem {
+  uid: string;
+  type: Exclude<import('../shared/types').Soort, 'studeren'>;
+  titel: string;
+  beschrijving: string;
+  datum: Dag;
+  status: Status | null;
+  klaarOp: Dag | null;
+  hulp: boolean;
+  momenten: { klaar: number; totaal: number } | null;
+  teLaat: boolean;
+}
+export interface SemesterVak {
+  vak: string;
+  taken: number;
+  kleineToetsen: number;
+  groteToetsen: number;
+  examens: number;
+  anders: number;
+  onderwerpen: { datum: Dag; type: FicheItem['type']; titel: string }[];
+}
+export interface Fiche {
+  vandaag: Dag;
+  opvolgingStart: Dag;
+  leerling: {
+    id: string;
+    voornaam: string;
+    naam: string;
+    klas: string | null;
+    groep: string | null;
+    koppeling: KoppelStaat;
+    bijles: { datum: Dag; tijd: string | null } | null;
+    opgehaald: string | null;
+  };
+  focus: { vakken: string[]; gekozen: boolean; door: string | null; op: string | null };
+  vakken: string[];
+  opvolging: Record<string, { weken: (Cijfers & { maandag: Dag; kleur: Kleur })[]; totaal: Cijfers & { kleur: Kleur } }>;
+  perVak: Record<string, { binnenkort: FicheItem[]; gehad: FicheItem[] }>;
+  semester1: { van: Dag; tot: Dag; vanaf: Dag | null; vakken: SemesterVak[] };
+}
+
+export async function haalFiche(id: string): Promise<Fiche> {
+  return (await verzoek(`/api/coach/leerling?id=${encodeURIComponent(id)}`)).json();
+}
+
+/** Focusvakken bewaren (max. 3; leeg = terug naar het voorstel). */
+export async function bewaarFocus(leerlingId: string, vakken: string[]): Promise<void> {
+  await verzoek('/api/coach/focus', { method: 'POST', body: JSON.stringify({ leerlingId, vakken }) });
 }
 
 /** CSV downloaden (met het jeton, dus via fetch en niet via een gewone link). */

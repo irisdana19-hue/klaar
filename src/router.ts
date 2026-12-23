@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 
-// Heel kleine router: alleen "/" (leerling) en "/coach".
+// Heel kleine router: "/" (leerling), "/coach" en "/coach/leerling/<id>".
 export function navigeer(pad: string) {
   if (location.pathname !== pad) {
     history.pushState(null, '', pad);

@@ -1396,3 +1396,347 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* ---------- Leerlingfiche (coach) ---------- */
+.naam-link {
+  color: var(--marine);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.naam-link:hover {
+  text-decoration-thickness: 2px;
+}
+.focus-stippen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.focus-stippen__geen {
+  font-size: 13px;
+  color: var(--tekst-uit);
+  font-weight: 500;
+}
+.focus-stip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  background: #eef1f5;
+  color: var(--tekst);
+  white-space: nowrap;
+}
+.focus-stip::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #8a94a3;
+}
+.focus-stip--groen::before { background: var(--klaar); }
+.focus-stip--oranje::before { background: #d97706; }
+.focus-stip--rood::before { background: var(--fout-rand); }
+.pil--grijs {
+  background: #eef1f5;
+  color: var(--tekst-zacht);
+}
+.fiche {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.fiche h1 {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--marine);
+}
+.fiche__titel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fiche__meta {
+  margin: 0;
+  font-size: 16px;
+  color: var(--tekst-zacht);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.fiche__klein {
+  margin: 0;
+  font-size: 14px;
+  color: var(--tekst-zacht);
+}
+.fiche__leeg {
+  margin: 0;
+  font-size: 15px;
+  color: var(--tekst-uit);
+}
+.fiche__wie {
+  font-size: 16px;
+  font-weight: 600;
+}
+.fiche__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fiche-kaart {
+  background: var(--wit);
+  border: 1px solid var(--lijn);
+  border-radius: var(--radius-blok);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fiche-kaart h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--marine);
+}
+.fiche-kaart__kop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fiche-tabel th,
+.fiche-tabel td {
+  white-space: nowrap;
+}
+.stip-cel {
+  display: inline-block;
+  min-width: 44px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #eef1f5;
+  color: var(--tekst-zacht);
+}
+.stip-cel--groen { background: var(--klaar-zacht); color: var(--klaar); }
+.stip-cel--oranje { background: var(--bezig-zacht); color: var(--let-op); }
+.stip-cel--rood { background: var(--fout-zacht); color: var(--fout); }
+.fiche-blok {
+  border-top: 1px solid var(--lijn);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fiche-blok__titel {
+  margin: 0;
+}
+.fiche-blok h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--tekst-zacht);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fiche-blok__kolommen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+@media (max-width: 760px) {
+  .fiche { padding: 20px 16px 40px; }
+  .fiche h1 { font-size: 28px; }
+  .fiche-blok__kolommen { grid-template-columns: 1fr; }
+  .fiche__wie, .fiche__afmelden { display: none; }
+}
+.fiche-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fiche-items > li {
+  border: 1px solid var(--lijn);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fiche-items__kop {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--tekst-zacht);
+}
+.fiche-items__datum {
+  font-weight: 700;
+  color: var(--tekst);
+  white-space: nowrap;
+}
+.fiche-items__type {
+  white-space: nowrap;
+}
+.fiche-items__titel {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.fiche-items__pillen {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fiche-items__pillen:empty {
+  display: none;
+}
+.fiche-items__uitleg summary,
+.fiche-meer > summary,
+.semester summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--knop);
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fiche-items__uitleg p {
+  margin: 6px 0 0;
+  font-size: 15px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.fiche-meer > summary {
+  border-top: 1px solid var(--lijn);
+  padding-top: 14px;
+  font-size: 17px;
+}
+.semester {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.semester summary {
+  flex-wrap: wrap;
+  color: var(--tekst);
+  font-weight: 600;
+}
+.semester__onderwerpen {
+  list-style: none;
+  margin: 6px 0 10px;
+  padding: 0 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+}
+.semester__onderwerpen li {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.focus-kiezer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.focus-kiezer fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.focus-kiezer legend {
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+.focus-kiezer__lijst {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.focus-kiezer__optie {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--lijn-veld);
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.focus-kiezer__optie.is-aan {
+  border-color: var(--marine);
+  background: #eef3fa;
+}
+.focus-kiezer__optie input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--marine);
+}
+.focus-kiezer__knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.knop-export--link {
+  text-decoration: none;
+}
+.fiche-scroll {
+  overflow-x: auto;
+  border-radius: 14px;
+  /* Houdt ook de verborgen schermlezer-teksten binnen het scrollvak. */
+  position: relative;
+}
+.fiche-scroll:focus-visible {
+  outline: 3px solid var(--knop);
+  outline-offset: 2px;
+}
+.fiche-tabel th,
+.fiche-tabel td {
+  padding: 10px 12px;
+}
+.fiche-tabel__totaal {
+  border-left: 2px solid var(--lijn);
+}
+.fiche-tabel {
+  min-width: 0;
+}
+.fiche,
+.fiche-kaart,
+.fiche-scroll {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.fiche {
+  width: 100%;
+}
+@media (min-width: 761px) {
+  .fiche { max-width: 1240px; }
+}
+.fiche-blok__kolommen > * {
+  min-width: 0;
+}

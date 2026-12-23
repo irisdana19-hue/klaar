@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { bewaarSessie, ik, leesSessie, NietAangemeld, wisBewaardeWeken, wisSessie, type Sessie } from './api';
 import { navigeer, usePad } from './router';
 import { Coach } from './screens/Coach';
+import { CoachLeerling } from './screens/CoachLeerling';
 import { Koppel } from './screens/Koppel';
 import { Login } from './screens/Login';
 import { Week } from './screens/Week';
@@ -54,7 +55,11 @@ export function App() {
       />
     );
   }
-  if (sessie.rol === 'coach') return <Coach sessie={sessie} opAfmelden={afmelden} />;
+  if (sessie.rol === 'coach') {
+    const m = pad.match(/^\/coach\/leerling\/([A-Za-z0-9_-]{1,40})$/);
+    if (m) return <CoachLeerling key={m[1]} id={m[1]} sessie={sessie} opAfmelden={afmelden} />;
+    return <Coach sessie={sessie} opAfmelden={afmelden} />;
+  }
 
   if (koppelModus) {
     return (

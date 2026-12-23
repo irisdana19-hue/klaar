@@ -6,7 +6,45 @@ import {
 } from '../api';
 import { useMedia } from '../hooks';
 import { Ico } from '../icons';
+import { navigeer } from '../router';
 import { tijdstipTekst } from '../tekst';
+import { KLEUR_TEKST } from './CoachLeerling';
+
+const WEEK_SLEUTEL = 'mijn-taken:coach-week';
+
+/** Naam van de leerling: opent de fiche. */
+function NaamLink({ r, stijl }: { r: CoachRij; stijl?: string }) {
+  const pad = `/coach/leerling/${encodeURIComponent(r.id)}`;
+  return (
+    <a
+      href={pad}
+      class="naam-link"
+      style={stijl}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        navigeer(pad);
+      }}
+    >
+      {r.naam}
+    </a>
+  );
+}
+
+/** Focusvakken met hun kleur voor deze week. */
+function FocusStippen({ r }: { r: CoachRij }) {
+  if (!r.focus?.length) return <span class="focus-stippen__geen">Nog geen focusvakken</span>;
+  return (
+    <span class="focus-stippen">
+      {r.focus.map((f) => (
+        <span class={`focus-stip focus-stip--${f.kleur}`}>
+          {f.vak}
+          <span class="visueel-verborgen">: {KLEUR_TEKST[f.kleur]}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
 
 const Hoofd = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -75,7 +113,11 @@ function WeekCel({ r }: { r: CoachRij }) {
 
 export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () => void }) {
   const huidige = maandagVan(dagInBrussel(new Date()));
-  const [start, setStart] = useState<Dag>(huidige);
+  const [start, setStartRuw] = useState<Dag>(() => sessionStorage.getItem(WEEK_SLEUTEL) ?? huidige);
+  const setStart = (d: Dag) => {
+    sessionStorage.setItem(WEEK_SLEUTEL, d);
+    setStartRuw(d);
+  };
   const [data, setData] = useState<CoachAntwoord | null>(null);
   const [fout, setFout] = useState<string | null>(null);
   const [filter, setFilter] = useState<'iedereen' | 'hulp' | 'laat' | 'link'>('iedereen');
@@ -233,14 +275,14 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
                   <caption class="visueel-verborgen">Taken per leerling en per dag, {data.week.label}</caption>
                   <thead>
                     <tr>
-                      <th scope="col" style="width:16%">Leerling</th>
+                      <th scope="col" style="width:20%">Leerling</th>
                       {dagen.map((d, i) => (
                         <th scope="col" class={d === vandaag ? 'vandaag' : ''}>
                           {Hoofd(DAGNAMEN_KORT[i])} {dagNummer(d)}
                           {d === vandaag ? ' · vandaag' : ''}
                         </th>
                       ))}
-                      <th scope="col" style="width:16%">Week</th>
+                      <th scope="col" style="width:14%">Week</th>
                       <th scope="col" style="width:12%">Agenda</th>
                     </tr>
                   </thead>
@@ -250,7 +292,10 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
                         <th scope="row">
                           <div class="wie">
                             <span class="av" aria-hidden="true">{r.initialen}</span>
-                            {r.naam}
+                            <span style="display:flex;flex-direction:column;gap:4px;min-width:0">
+                              <NaamLink r={r} />
+                              <FocusStippen r={r} />
+                            </span>
                           </div>
                         </th>
                         {dagen.map((d, i) => (
@@ -291,6 +336,11 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
                 <span class="pil pil--laat">te laat</span>
                 <span class="pil pil--hulp">hulp gevraagd</span>
                 <span>Leerlingen die aandacht nodig hebben staan bovenaan.</span>
+                <span>
+                  Focusvakken: <span class="focus-stip focus-stip--groen">volgt de planning</span>{' '}
+                  <span class="focus-stip focus-stip--oranje">deels</span> <span class="focus-stip focus-stip--rood">loopt achter</span>
+                </span>
+                <span>Klik op een naam voor de fiche.</span>
               </p>
             </>
           )}
@@ -369,12 +419,13 @@ export function Coach({ sessie, opAfmelden }: { sessie: Sessie; opAfmelden: () =
                   <span class="avatar" aria-hidden="true" style="cursor:default">{r.initialen}</span>
                   <div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0">
                     <div style="display:flex;justify-content:space-between;gap:8px">
-                      <strong style="font-size:17px">{r.naam}</strong>
+                      <NaamLink r={r} stijl="font-size:17px" />
                       <span style="font-size:15px;font-weight:700;color:var(--marine)">
                         {r.totaal.klaar}/{r.totaal.gepland}
                         <span class="visueel-verborgen"> klaar</span>
                       </span>
                     </div>
+                    <FocusStippen r={r} />
                     <span class="minibalk" style="height:8px" aria-hidden="true">
                       <span style={`width:${pct}%`} />
                     </span>

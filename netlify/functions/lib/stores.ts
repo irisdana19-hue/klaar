@@ -15,7 +15,13 @@ export const ratelimitStore = () => getStore({ name: 'ratelimit', consistency: '
 /** Agenda-links per leerling (zie lib/link.mjs). Nooit naar de browser. */
 export const koppelStore = () => getStore({ name: 'koppelingen', consistency: 'strong' });
 
-export const ALLE_STORES = ['config', 'koppelingen', 'ics-cache', 'status', 'snapshots', 'ratelimit'] as const;
+/** Alle opdrachten die ooit gezien werden, per leerling (de geschiedenis voor de coach). */
+export const archiefStore = () => getStore({ name: 'archief', consistency: 'strong' });
+
+/** Wat de begeleiders bijhouden per leerling: focusvakken (sleutel focus/<id>). */
+export const begeleidingStore = () => getStore({ name: 'begeleiding', consistency: 'strong' });
+
+export const ALLE_STORES = ['config', 'koppelingen', 'ics-cache', 'status', 'snapshots', 'ratelimit', 'archief', 'begeleiding'] as const;
 
 export interface Leerling {
   id: string;
@@ -44,4 +50,15 @@ export async function leerlingen(): Promise<Leerling[]> {
 
 export async function leerling(id: string): Promise<Leerling | null> {
   return (await leerlingen()).find((l) => l.id === id) ?? null;
+}
+
+/** Focusvakken van een leerling, gekozen door een begeleider (null = nog niet gekozen). */
+export interface Focus {
+  vakken: string[];
+  door: string;
+  op: string;
+}
+
+export async function leesFocus(id: string): Promise<Focus | null> {
+  return (await begeleidingStore().get(`focus/${id}`, { type: 'json' })) as Focus | null;
 }

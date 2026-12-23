@@ -1,6 +1,7 @@
 // Haalt de agenda van een leerling op bij Smartschool, met een cache van 1 uur.
 // We bewaren NOOIT de ruwe ICS: alleen wat de parser eruit haalt (zonder namen van leerkrachten).
 import { dagInBrussel, plusDagen, type Dag } from '../../../shared/datum';
+import { werkArchiefBij } from './archief';
 import { parseIcs, type Agenda } from './ics-parser';
 import { controleerLink, noteerControle, testPrefix, type Koppeling } from './link.mjs';
 import { icsCacheStore, koppelStore, type Leerling } from './stores';
@@ -120,6 +121,8 @@ export async function agendaVan(
   try {
     const item = leesAgenda(await haalIcs(k.url), nu, cache);
     await icsCacheStore().setJSON(l.id, item);
+    // Geschiedenis voor de coach; een fout hier mag de leerling nooit hinderen.
+    await werkArchiefBij(l.id, item.agenda.opdrachten, nu, dagInBrussel(nu)).catch((e) => console.warn(`Archief van ${l.id}: ${(e as Error).message}`));
     if (k.controle && !k.controle.ok) await noteerControle(koppelStore(), l.id, k.url, true);
     return { item, bron: 'live' };
   } catch (e) {

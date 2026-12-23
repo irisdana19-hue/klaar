@@ -19,7 +19,7 @@ if (inconnus.length) {
   process.exit(1);
 }
 
-const cibles = STORES.filter((s) => !(garderEleves && (s === 'config' || s === 'koppelingen')));
+const cibles = STORES.filter((s) => !(garderEleves && (s === 'config' || s === 'koppelingen' || s === 'begeleiding')));
 
 let connexion;
 try {
@@ -44,7 +44,7 @@ try {
     total += parStore[nom].length;
     console.log(`  ${nom.padEnd(10)} ${parStore[nom].length} élément(s)`);
   }
-  if (garderEleves) console.log('  (config et koppelingen gardés : les élèves et leurs liens restent)');
+  if (garderEleves) console.log('  (config, koppelingen et begeleiding gardés : les élèves, leurs liens et leurs vakken restent)');
 
   if (essai || total === 0) {
     console.log(total === 0 ? 'Rien à supprimer.' : 'Mode essai : rien n’a été supprimé.');

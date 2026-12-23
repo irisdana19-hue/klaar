@@ -56,4 +56,4 @@ export async function ouvrir({ prod }) {
   };
 }
 
-export const STORES = ['config', 'koppelingen', 'ics-cache', 'status', 'snapshots', 'ratelimit'];
+export const STORES = ['config', 'koppelingen', 'ics-cache', 'status', 'snapshots', 'ratelimit', 'archief', 'begeleiding'];

@@ -118,6 +118,15 @@ Le bouton **« Koppeling wissen »** (sur ordinateur pour tous, sur téléphone 
 
 **Tester en local** avec un faux Smartschool : mets `KLAAR_TEST_ICS_PREFIX=http://localhost:8099/planner/sync/ics/` dans `.env`. Cette valeur est ignorée en dehors de `netlify dev` : ne la mets jamais sur Netlify.
 
+## La fiche d'un élève (coach)
+Dans la vue du groupe, clique sur le nom d'un élève. La fiche montre :
+- **Focusvakken** : le begeleider choisit avec l'élève **3 matières maximum** (« Vakken kiezen »). Tant que rien n'est choisi, l'app propose les matières avec le plus de toetsen, taken et demandes d'aide. Dans la vue du groupe, chaque focusvak a une pastille de couleur pour la semaine choisie.
+- **Volgt … de planning?** par focusvak et par semaine (6 dernières semaines) : « volgens planning » = Klaar le jour prévu ou avant ; « op tijd klaar » = Klaar avant la deadline ; « niet begonnen » = deadline passée et toujours « Te doen » ; « hulp ». Vert ≥ 80 %, orange 50–79 %, rouge < 50 %, gris = rien à mesurer. La toets elle-même ne compte pas (elle a lieu à l'école).
+- **Opdrachten en toetsen** par matière : « binnenkort » (3 semaines) et « gehad » depuis le début du suivi, avec l'explication du professeur, le statut, le jour où c'est passé à Klaar et les demandes d'aide. Les autres matières sont repliées.
+- **Samenvatting semester 1** : par matière, ce que l'élève a reçu de Smartschool du 1er septembre au 31 décembre (pas de coches pour cette période).
+
+Le suivi (coches) compte à partir du **1er janvier** (semestre 2). Un coach ne voit que les fiches de sa klas ; le serveur le vérifie.
+
 ## Changer la grille de temps
 Tout est dans `config/tijden.json`. Après une modification, lance `npm test` pour vérifier que rien n'est cassé.
 - `plafondPerDag` : maximum de minutes par jour (90). Si un jour dépasse, des séances sont avancées vers des jours libres d'avant, jamais plus tôt que `maxDagenVooruit` jours avant l'échéance ni avant le jour où la tâche est apparue.
@@ -140,6 +149,8 @@ Les séances ont un identifiant stable : UID Smartschool + `#numéro`. Si tu cha
 | `POST /api/koppel` | élève | Contrôle et enregistre le lien de son agenda Smartschool |
 | `GET /api/coach?start=…[&formaat=csv]` | coach uniquement | Vue du groupe (et export CSV) |
 | `POST /api/coach/koppeling` | coach uniquement | Efface le lien agenda d'un élève |
+| `GET /api/coach/leerling?id=…` | coach uniquement | Fiche d'un élève (focusvakken, suivi, devoirs par matière, semestre 1) |
+| `POST /api/coach/focus` | coach uniquement | Enregistre les focusvakken d'un élève (max. 3) |
 
 **Stockage (Netlify Blobs, privé) :**
 | Store | Clé | Contenu |
@@ -150,6 +161,8 @@ Les séances ont un identifiant stable : UID Smartschool + `#numéro`. Si tu cha
 | `status` | `<id élève>/<semaine ISO>` | Statut de chaque tâche + journal de tous les changements |
 | `snapshots` | `<id élève>/<semaine ISO>` | Copie figée des tâches de la semaine : l'historique reste lisible même si Smartschool change |
 | `ratelimit` | hash du nom | Essais de connexion ratés |
+| `archief` | `<id élève>` | Toutes les tâches vues dans Smartschool (≈ 400 jours) : l'historique reste même quand Smartschool ne les envoie plus |
+| `begeleiding` | `focus/<id élève>` | Focusvakken choisis par un begeleider (qui, quand) |
 
 - L'agenda est relu au plus une fois par heure par élève. Si Smartschool ne répond pas, l'app montre la dernière copie avec son heure (« Smartschool doet even niet mee »).
 - Une coche faite hors ligne et envoyée plus tard n'écrase jamais une coche plus récente.
@@ -189,7 +202,7 @@ L'élève reste connecté 90 jours sur ce téléphone. « Afmelden » (menu avec
    ```bash
    NETLIFY_SITE_ID=… NETLIFY_AUTH_TOKEN=… node scripts/supprimer-tout.mjs --prod --essai
    ```
-2. **Tout supprimer** : liste des élèves (codes hachés), liens agenda, agendas en cache, coches et journal, historique des semaines, essais de connexion. Le script demande de taper « oui », supprime, puis relit chaque store pour vérifier qu'il est vide. **Il n'y a pas de corbeille.**
+2. **Tout supprimer** : liste des élèves (codes hachés), liens agenda, agendas en cache, coches et journal, historique des semaines et archive des tâches, focusvakken, essais de connexion. Le script demande de taper « oui », supprime, puis relit chaque store pour vérifier qu'il est vide. **Il n'y a pas de corbeille.**
    ```bash
    NETLIFY_SITE_ID=… NETLIFY_AUTH_TOKEN=… node scripts/supprimer-tout.mjs --prod
    ```
@@ -203,7 +216,7 @@ L'élève reste connecté 90 jours sur ce téléphone. « Afmelden » (menu avec
 
 Pour **une nouvelle année**, reprends simplement « Ajouter ou modifier des élèves » avec la nouvelle liste.
 
-Variante : `--garder-eleves` efface les coches, l'historique et les caches mais garde la liste des élèves et leurs liens agenda (utile pour repartir à zéro en cours d'année). Sans `--prod`, le script agit sur les données locales de `netlify dev`.
+Variante : `--garder-eleves` efface les coches, l'historique et les caches mais garde la liste des élèves, leurs liens agenda et leurs focusvakken (utile pour repartir à zéro en cours d'année). Sans `--prod`, le script agit sur les données locales de `netlify dev`.
 
 ## Pas encore dans cette version
-Temps réellement passé, tâches ajoutées à la main, notes, page parents. Le modèle de données leur laisse de la place (par exemple `minutenBesteed` dans un statut), mais rien n'est affiché.
+Temps réellement passé, tâches ajoutées à la main, notes des begeleiders (phase 4), messages avec l'élève, page parents. Le modèle de données leur laisse de la place (par exemple `minutenBesteed` dans un statut), mais rien n'est affiché.

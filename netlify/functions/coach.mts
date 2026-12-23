@@ -2,10 +2,11 @@
 import type { Config } from '@netlify/functions';
 import { DAGNAMEN_KORT, dagInBrussel, dagNummer, isoWeek, plusDagen, weekLabel } from '../../shared/datum';
 import { geenToegang, jetonUitVerzoek, verboden, vereisCoach, zietLeerling } from './lib/auth';
-import { GEEN_CACHE, json, maandagUitVerzoek } from './lib/http';
+import { cijfersVan, kleurVan, opvolgingStart } from './lib/fiche';
+import { GEEN_CACHE, json, maandagUitVerzoek, nuVanServer } from './lib/http';
 import { koppelingVan } from './lib/koppeling';
 import { leesFiche, staatVan } from './lib/link.mjs';
-import { koppelStore, leerlingen } from './lib/stores';
+import { koppelStore, leerlingen, leesFocus } from './lib/stores';
 import { aandachtVolgorde, coachCijfers, leesStatus, takenVanWeek } from './lib/week';
 
 const GELIJKTIJDIG = 6;
@@ -18,7 +19,7 @@ export default async (req: Request) => {
   const sessie = await vereisCoach(req);
   if (!sessie) return jetonUitVerzoek(req)?.rol === 'leerling' ? verboden() : geenToegang();
 
-  const nu = new Date();
+  const nu = nuVanServer();
   const start = Date.now();
   const maandag = maandagUitVerzoek(req, nu);
   if (!maandag) return json({ fout: 'ongeldige-week' }, 400);
@@ -34,7 +35,8 @@ export default async (req: Request) => {
       const l = lijst[i];
       const naam = `${l.voornaam} ${l.achternaam}`;
       const initialen = (l.voornaam[0] + (l.achternaam.split(/\s+/).pop()?.[0] ?? '')).toUpperCase();
-      const basis = { id: l.id, naam, initialen, groep: l.groep ?? null };
+      const focus = await leesFocus(l.id).catch(() => null);
+      const basis = { id: l.id, naam, initialen, groep: l.groep ?? null, klas: l.klas ?? null, focus: (focus?.vakken ?? []).map((vak) => ({ vak, kleur: 'grijs' })) };
       const leeg = { dagen: [], totaal: { gepland: 0, klaar: 0, teLaat: 0, hulp: 0 }, bron: 'geen', opgehaald: null };
       let k: Awaited<ReturnType<typeof koppelingVan>> = null;
       try {
@@ -47,7 +49,13 @@ export default async (req: Request) => {
         const status = await leesStatus(l.id, maandag);
         const c = coachCijfers(week.taken, status.taken, maandag, vandaag);
         const koppeling = staatVan(await leesFiche(koppelStore(), l.id));
-        rijen[i] = { ...basis, ...c, bron: week.bron, opgehaald: week.opgehaald, koppeling };
+        // Per focusvak: volgt de leerling het schema in deze week? (groen / oranje / rood / grijs)
+        const startOpv = opvolgingStart(vandaag);
+        const focusKleur = basis.focus.map(({ vak }) => {
+          const f = cijfersVan(week.taken.filter((t) => t.vak === vak && t.dag >= startOpv), status.taken, vandaag);
+          return { vak, kleur: kleurVan(f.volgensPlanning, f.gepland), hulp: f.hulp };
+        });
+        rijen[i] = { ...basis, ...c, focus: focusKleur, bron: week.bron, opgehaald: week.opgehaald, koppeling };
       } catch {
         const koppeling = k ? staatVan(await leesFiche(koppelStore(), l.id).catch(() => k)) : 'ontbreekt';
         rijen[i] = { ...basis, ...leeg, koppeling, fout: true };
